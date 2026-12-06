@@ -17,7 +17,7 @@ Nie ma bundlera, lintera ani frameworka testowego. `check-math.js` jest samowyst
 
 CDN (wymaga internetu przy pierwszym ładowaniu): SheetJS `xlsx 0.18.5`, `@supabase/supabase-js 2.105.1` (oba z `integrity` hash), Google Fonts (Inter Tight / Inter / JetBrains Mono). Cel: profesjonalny kosztorys naprawy pojazdów/maszyn (naczepy, przyczepy, ciągniki, maszyny) w układzie zbliżonym do Audatex/Audanet, do ubezpieczyciela. Pełne uzasadnienie struktury i badania w `PLAN.md`.
 
-`index.html` (~1320 linii) — jeden plik CSS+HTML+JS; poza nim w repo są tylko `Dockerfile` + `Caddyfile` (deploy) i `check-math.js` (test). Frontend w systemie katalogsystem v1.0 (kierunek A) — patrz sekcja Design System. Komentarz autora po `<head>` jest wymagany (zasada z `../CLAUDE.md`).
+`index.html` (~1320 linii) — jeden plik CSS+HTML+JS; poza nim w repo są tylko `Dockerfile` + `Caddyfile` (deploy) i `check-math.js` (test). Frontend w systemie katalogsystem v2.0 (kierunek B „Panel”) — patrz sekcja Design System. Komentarz autora po `<head>` jest wymagany (zasada z `../CLAUDE.md`).
 
 ## Integracja z katalogsystem.pl (projekt `katalog`)
 
@@ -138,17 +138,17 @@ i wypychało kolumnę „Wartość netto" poza szerokość A4. `@media print` uk
   dokładać zależności CDN. Przycisk w appbarze (`doPrint()`) nazywa się „Drukuj / PDF" i buduje
   dokument sam, bo `beforeprint` nie wszędzie jest pewne.
 
-### Design System: katalogsystem v1.0, kierunek A „Raport” (25.11.2026)
+### Design System: katalogsystem v2.0, kierunek B „Panel” (6.12.2026)
 
-Wygląd jak opinia, wycena i panel (skill `/strona`, `~/.claude/skills/strona/DESIGN.md`). `katalog/index.html` ma jeszcze stary system OKLCH/Orbitron — do przestawienia osobno, więc reguła „zmieniaj oba pliki razem” chwilowo nie obowiązuje.
+Wygląd jak panel katalogsystem.pl i Lakierowanie (skill `/strona`, `references/tokens-panel.css` wariant 2, `~/.claude/skills/strona/DESIGN.md`). Opinie, Korelacja i katalog zostają w kierunku A — tu nie mieszaj.
 
-Tokeny: `:root` (**jasny, domyślny**) + `[data-theme="dark"]`, wartości w hex. Nazwy zostały ze starego systemu, role się zmieniły: `--primary` = ember jako **tekst** (kwoty sum, kwota końcowa, ceny w pickerze), `--ember` = pomarańcz do fokusu i znaczników, `--cta`/`--on-cta` = grafitowy przycisk główny (`.tbtn.primary`), `--accent` = zieleń (potwierdzenia, „Drukuj / PDF”, „Dodaj z katalogu”), `--danger` = czerwień. Bez cieni, bez ramek z akcentem z lewej (komunikaty i toast mają `box-shadow: inset 0 2px 0` u góry), bez wersalików, bez emoji w przyciskach. Motyw: `localStorage['theme']` (`light`/`dark`), `applyTheme()` ustawia atrybut `data-theme` na `<html>`; jednolinijkowy skrypt w `<head>` robi to przed stylami (jedna linia, bo `check-math.js` bierze pierwszy `<script>` z nową linią).
+Tokeny: `:root` (**jasny, domyślny**) + `[data-theme="dark"]`, wartości w hex. Stare nazwy są **aliasami** nowych tokenów, więc reguły ekranu ich używają bez zmian: `--primary` = niebieski jako tekst, `--ember` = niebieski fokusu i uchwytów kolumn, `--cta`/`--on-cta` = niebieski przycisk główny (`.tbtn.primary`), `--accent` = zieleń (potwierdzenia, „Dodaj z katalogu”, „w kosztorysie”), `--danger` = czerwień (błędy, VIN/NIP). Zaokrąglenia 8/10/12 px (`--r-sm/md/lg`), delikatne cienie paneli (`--shadow-card`), etykiety pól i nagłówki kolumn w Inter (mono tylko dla VIN), bez wersalików, bez emoji w przyciskach. Strzałka `<select>` z tokenu `--select-arrow` (osobny kolor w każdym motywie). Motyw: `localStorage['theme']` (`light`/`dark`), `applyTheme()` ustawia atrybut `data-theme` na `<html>`; jednolinijkowy skrypt w `<head>` robi to przed stylami (jedna linia, bo `check-math.js` bierze pierwszy `<script>` z nową linią).
 
-Fonty (Google Fonts, Caddy serwuje tylko `index.html`): Inter Tight (`--display` — nagłówki sekcji, kwoty sum), Inter (`--sans` — treść, przyciski, pola), JetBrains Mono (`--mono` — etykiety pól, nagłówki kolumn, opisy sum), Georgia (`--serif` — wyłącznie wydruk). Wydruk (`.printdoc`) ma własne style i nie zależy od tokenów ekranu.
+Fonty (Google Fonts, Caddy serwuje tylko `index.html`): Inter Tight (`--display` — nagłówki sekcji, kwoty sum, 600), Inter (`--sans` — treść, etykiety, przyciski, pola), JetBrains Mono (`--mono` — tylko VIN), Georgia (`--serif` — wyłącznie wydruk). Wydruk (`.printdoc`) ma własne style i nie zależy od tokenów ekranu.
 
-**Liczby to Inter z `font-variant-numeric:tabular-nums`, waga 600** — `td.val`, `.sumrow .amt`, `.pick .pr`, `.stawki .fld input`, `td.num input`, `.auto-mat`; sumy działów i kwota końcowa w Inter Tight 500. Serwowany Inter ma wagi 400–600 — proś o 600 jawnie.
+**Liczby to Inter z `font-variant-numeric:tabular-nums`, waga 600** — `td.val`, `.sumrow .amt`, `.pick .pr`, `.stawki .fld input`, `td.num input`, `.auto-mat`. Serwowany Inter ma wagi 400–600 — proś o 600 jawnie.
 
-Nagłówek: marka katalogsystem.pl · KOSZTORYS (znak SVG + tekst HTML, kopia z `~/.claude/skills/strona/assets/logo/inline/`, kolory z `[data-theme="dark"]`), link do panelu. Favicon jako `data:` URI. `.overlay` ma `z-index:400`, nad przyklejonym nagłówkiem (300).
+Nagłówek (`header.top`): marka katalogsystem.pl + „Kosztorys” (link do panelu), menu „Narzędzia” z listą wszystkich narzędzi (`NARZEDZIA` w drugim, osobnym `<script>` na końcu — kopia `APPS` z `~/Projekty/cc/panel/index.html`; zmiana listy = 5 plików, patrz skill), status połączenia i przyciski aplikacji w `.akcje`, motyw, menu mobilne ≤860 px (≤1180 px akcje schodzą do drugiego wiersza). Treść w `<main class="wrap" id="tresc">`, wąska granatowa stopka z linkami do regulaminu i polityki prywatności. `.overlay` ma `z-index:400`, nad przyklejonym nagłówkiem (300). Wydruk ukrywa wszystko poza `#printdoc` (`body > *:not(#printdoc)`), więc nagłówek i stopka nie wymagają osobnej reguły.
 
 **Pułapka specyficzności — dwa razy już ugryzła.** Reguła pól obejmuje `.fld input,.fld select,.fld textarea` (0-1-1), więc:
 - `input[type=number]` (0-1-1, ale *później* w pliku) bije `td input` (0-0-2) — kolumny liczbowe w tabelach wymagają jawnego wypisania `td input[type=number]`, inaczej dostają tło i padding pola formularza.

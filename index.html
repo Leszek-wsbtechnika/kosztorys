@@ -14,255 +14,266 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.1" integrity="sha384-sfbOag7cEcqn2DK53T/iBNAH/2cMCf7bSzJDwBhV117A0z/NIj9Usei1jKIBY1Ae" crossorigin="anonymous"></script>
 <style>
-/* ============ Tokeny — katalogsystem v1.0, kierunek A „Raport” (skill /strona) ============
-   Nazwy zostały z dawnego systemu katalogu, zmieniły się wartości i role:
-   --primary = ember jako TEKST (kwoty, fokus), --cta = grafitowy przycisk główny, --accent = zieleń (potwierdzenia).
-   Bez cieni, bez ramek z akcentem z lewej, bez wersalików poza skrótami. */
+/* ============ Tokeny — katalogsystem v2.0, kierunek B „Panel” (skill /strona, references/tokens-panel.css, wariant 2) ============
+   Wariant 2: :root = jasny (domyślny), [data-theme="dark"] = ciemny — mechanizm motywu aplikacji bez zmian.
+   Stare nazwy tokenów (--primary, --accent, --danger, --text-dim…) zostały jako aliasy, żeby reguły ekranu
+   nie zmieniały nazw: --primary = niebieski jako tekst (sumy), --cta = niebieski przycisk główny,
+   --accent = zieleń (potwierdzenia, „w kosztorysie”), --red = drobne akcenty (błędy, ostrzeżenia). */
+:root{
+  --font-display:'Inter Tight','Inter',system-ui,sans-serif;
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --r-sm:8px;--r-md:10px;--r-lg:12px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
 /* ---- LIGHT (domyślny) ---- */
 :root{
   color-scheme:light;
-  --bg:#f7f7f5;
-  --surface:#ffffff;
-  --surface2:#f2f2f0;
-  --surface3:#ebebe8;
-  --primary:#b8430f;
-  --primary-dk:#8f3409;
-  --primary-dim:rgba(242,98,42,.08);
-  --ember:#f2622a;
-  --cta:#1c1c1a;
-  --cta-hover:#000000;
-  --on-cta:#ffffff;
-  --accent:#1f7a4d;
-  --accent-dim:rgba(31,122,77,.09);
-  --danger:#b42318;
-  --danger-dim:rgba(180,35,24,.07);
-  --success:#1f7a4d;
-  --muted:#8a8a83;
-  --muted-lt:#6e6e68;
-  --border:#e3e3df;
-  --border-bright:#c9c9c2;
-  --text:#1c1c1a;
-  --text-dim:#4a4a46;
-  --overlay-bg:rgba(28,28,26,.55);
-  --brand-orange:#f2622a;
-  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
-  --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
-  --display:'Inter Tight','Inter',system-ui,sans-serif;
-  --serif:'Georgia','Charter','Cambria',serif;   /* tylko wydruk */
-  --shadow:none;
+  --bg:#ffffff;--surface:#ffffff;--surface2:#f8fafc;--tint:#f1f4f8;
+  --border:#dfe4eb;--border-strong:#c7cfdb;
+  --text:#0f1b33;--text2:#33415a;--muted:#5d6879;
+  --blue:#1a56b8;--blue-text:#1a56b8;--blue-soft:#e8effa;
+  --cta:#1a56b8;--cta-hover:#154696;--on-cta:#ffffff;
+  --red:#e2382d;--red-soft:#fde9e7;--red-text:#b42318;
+  --green:#1f7a4d;--green-soft:#e6f4ec;--green-text:#1a6b43;
+  --warn:#b26b00;--warn-soft:#fdf3e1;--warn-text:#8a5300;
+  --footer-bg:#0f1f3d;--footer-text:#dbe3ef;--footer-muted:#a7b3c7;--footer-line:#2a3b5c;
+  --logo-g:#ea580c;--logo-k:#0284c7;--logo-s:#1e293b;
+  --pokaz-slonce:block;--pokaz-ksiezyc:none;
+  --shadow-card:0 1px 2px rgba(15,27,51,.04),0 10px 30px -14px rgba(15,27,51,.22);
+  --shadow-hover:0 10px 26px -14px rgba(15,27,51,.28);
+  --overlay-bg:rgba(13,20,36,.5);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235d6879'/%3E%3C/svg%3E");
 }
 /* ---- DARK ---- */
 [data-theme="dark"]{
   color-scheme:dark;
-  --bg:#121211;
-  --surface:#161615;
-  --surface2:#1e1e1c;
-  --surface3:#252523;
-  --primary:#ff9466;
-  --primary-dk:#ffb08c;
-  --primary-dim:rgba(255,122,69,.10);
-  --ember:#ff7a45;
-  --cta:#ededea;
-  --cta-hover:#ffffff;
-  --on-cta:#121211;
-  --accent:#5cc28d;
-  --accent-dim:rgba(92,194,141,.12);
-  --danger:#ff8a80;
-  --danger-dim:rgba(240,100,90,.12);
-  --success:#5cc28d;
-  --muted:#77776f;
-  --muted-lt:#9a9a93;
-  --border:#2e2e2b;
-  --border-bright:#3a3a36;
-  --text:#ededea;
-  --text-dim:#c4c4be;
-  --overlay-bg:rgba(0,0,0,.7);
-  --brand-orange:#ff7a45;
-  --shadow:none;
+  --bg:#0d1424;--surface:#131c2f;--surface2:#18223a;--tint:#1b2741;
+  --border:#2a3652;--border-strong:#3a4868;
+  --text:#e9eef6;--text2:#b9c3d4;--muted:#8e9ab0;
+  --blue:#5b9bf0;--blue-text:#8db9f5;--blue-soft:#1d2d4d;
+  --cta:#2f6fd6;--cta-hover:#3b7ce3;--on-cta:#ffffff;
+  --red:#ff5a4f;--red-soft:#3a1f26;--red-text:#ff9a91;
+  --green:#5cc28d;--green-soft:#15302a;--green-text:#7fd6a8;
+  --warn:#ffb454;--warn-soft:#33290f;--warn-text:#ffc77a;
+  --footer-bg:#0a1020;--footer-text:#c9d3e3;--footer-muted:#8e9ab0;--footer-line:#25314a;
+  --logo-g:#f97316;--logo-k:#38bdf8;--logo-s:#cbd5e1;
+  --pokaz-slonce:none;--pokaz-ksiezyc:block;
+  --shadow-card:0 1px 2px rgba(0,0,0,.3),0 12px 32px -16px rgba(0,0,0,.6);
+  --shadow-hover:0 10px 28px -14px rgba(0,0,0,.7);
+  --overlay-bg:rgba(0,0,0,.65);
+  --select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e9ab0'/%3E%3C/svg%3E");
+}
+/* aliasy dawnych nazw (reguły ekranu i druku ich używają) */
+:root,[data-theme="dark"]{
+  --primary:var(--blue-text);--primary-dk:var(--cta-hover);--primary-dim:var(--blue-soft);
+  --ember:var(--blue);
+  --accent:var(--green-text);--accent-dim:var(--green-soft);
+  --danger:var(--red-text);--danger-dim:var(--red-soft);
+  --muted-lt:var(--muted);--border-bright:var(--border-strong);
+  --text-dim:var(--text2);--surface3:var(--tint);--brand-orange:var(--red);
+  --mono:var(--font-mono);--sans:var(--font-sans);--display:var(--font-display);
+  --serif:'Georgia','Charter','Cambria',serif;   /* tylko wydruk */
+  --shadow:var(--shadow-card);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden}
-h1,h2,h3{margin:0;font-family:var(--display);font-weight:500;letter-spacing:-.01em}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-.015em}
 button{cursor:pointer;font-family:var(--sans)}
-::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-track{background:var(--bg)}
-::-webkit-scrollbar-thumb{background:var(--border-bright)}
-::-webkit-scrollbar-thumb:hover{background:var(--muted-lt)}
-:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
-.wrap{max-width:1280px;margin:0 auto;padding:0 24px 60px}
+button:disabled{cursor:not-allowed;opacity:.45}
+a{color:var(--primary);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 24px 48px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:600;background:var(--cta);color:var(--on-cta);padding:10px 14px;border-radius:var(--r-sm);text-decoration:none}
+.skip:focus{top:12px}
 
-/* ===== Nagłówek: marka katalogsystem.pl · KOSZTORYS + narzędzia ===== */
-.appbar{position:sticky;top:0;z-index:300;background:var(--surface);color:var(--text);
-  border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.appbar .brand{display:flex;align-items:center;gap:12px;padding-right:16px;cursor:default}
-.appbar .spacer{flex:1}
-.conn{font-family:var(--mono);font-size:.75rem;color:var(--muted-lt);
-  display:flex;align-items:center;gap:6px;white-space:nowrap;padding-right:12px;border-right:1px solid var(--border)}
-.conn .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0}
-.conn.on{color:var(--accent)}
-.conn.on .dot{background:var(--accent);animation:blink 2s ease-in-out infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-.tbtn{padding:8px 14px;min-height:38px;font-family:var(--sans);font-size:.8125rem;font-weight:500;
-  border-radius:0;display:inline-flex;align-items:center;gap:6px;transition:background .15s,border-color .15s,color .15s;
-  background:transparent;color:var(--text);border:1px solid var(--border-bright)}
-.tbtn:hover{border-color:var(--text)}
+/* ===== Nagłówek narzędzia (kierunek B): marka + menu „Narzędzia” + akcje aplikacji + motyw ===== */
+.top{position:sticky;top:0;z-index:300;background:var(--bg);border-bottom:1px solid var(--border)}
+.top-in{max-width:1280px;margin:0 auto;padding:10px 24px;display:grid;
+  grid-template-columns:auto auto 1fr auto;grid-template-areas:"marka nav akcje ikony";align-items:center;gap:8px 20px}
+.top .ks-marka{grid-area:marka}
+.top .nav{grid-area:nav}
+.top .akcje{grid-area:akcje}
+.top .ikony{grid-area:ikony;display:flex;align-items:center;gap:4px}
+.nav-lista{display:flex;align-items:center;gap:24px;margin:0;padding:0;list-style:none}
+.nav-lista>li{position:relative}
+.nav-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;font:500 1rem var(--sans);
+  color:var(--text);text-decoration:none;background:none;border:0;cursor:pointer}
+.nav-link:hover{color:var(--blue-text)}
+.nav-link .chev{transition:transform .2s var(--ease)}
+.nav-link[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.rozwin{position:absolute;left:0;top:calc(100% + 10px);width:340px;margin:0;padding:8px;list-style:none;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card)}
+.rozwin a{display:flex;flex-direction:column;gap:1px;padding:9px 12px;border-radius:var(--r-sm);text-decoration:none;color:var(--text)}
+.rozwin a:hover{background:var(--tint)}
+.rozwin a[aria-current="page"]{background:var(--blue-soft)}
+.rozwin b{font-weight:600;font-size:.9375rem}
+.rozwin span{font-size:.8125rem;color:var(--muted)}
+.akcje{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.ikon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;background:none;border:0;
+  border-radius:var(--r-sm);color:var(--text);cursor:pointer}
+.ikon-btn:hover{background:var(--tint)}
+.theme-toggle .icon-sun{display:var(--pokaz-slonce)}
+.theme-toggle .icon-moon{display:var(--pokaz-ksiezyc)}
+.burger{display:none}
+.tbtn{padding:0 14px;min-height:40px;font-family:var(--sans);font-size:.875rem;font-weight:600;
+  border-radius:var(--r-sm);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  transition:background-color .15s,border-color .15s,color .15s;
+  background:var(--surface);color:var(--text);border:1px solid var(--border-strong)}
+.tbtn:hover{border-color:var(--text);background:var(--tint)}
 .tbtn.primary{background:var(--cta);color:var(--on-cta);border-color:var(--cta)}
 .tbtn.primary:hover{background:var(--cta-hover);border-color:var(--cta-hover);color:var(--on-cta)}
-.tbtn.ok{background:transparent;color:var(--accent);border-color:var(--accent)}
-.tbtn.ok:hover{background:var(--accent-dim)}
-.theme-toggle{background:transparent;border:1px solid var(--border-bright);color:var(--text-dim);
-  min-height:38px;padding:6px 10px;display:flex;align-items:center;transition:border-color .15s,color .15s}
-.theme-toggle:hover{border-color:var(--text);color:var(--text)}
-.theme-toggle .icon-sun{display:none}
-.theme-toggle .icon-moon{display:block}
-[data-theme="dark"] .theme-toggle .icon-sun{display:block}
-[data-theme="dark"] .theme-toggle .icon-moon{display:none}
+.tbtn.ok{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.tbtn.ok:hover{border-color:var(--text);background:var(--tint)}
+.tbtn.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-text)}
 
-/* marka (skill /strona, assets/logo/inline): znak SVG + tekst HTML; motyw przez data-theme */
-.ks-marka{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none;white-space:nowrap}
-.ks-marka .ks-logo{height:44px;width:auto;flex:none;display:block}
-.ks-slowo{font-family:'Inter Tight','Inter',system-ui,sans-serif;font-size:1.375rem;font-weight:400;line-height:1;letter-spacing:-.025em;color:#0f172a}
-.ks-slowo b{font-weight:600}
-.ks-slowo i{font-style:normal;color:#ea580c}
-.ks-app{font-family:'Inter Tight','Inter',system-ui,sans-serif;font-size:1.125rem;font-weight:600;line-height:1;letter-spacing:.01em;
-  text-transform:uppercase;color:#1e293b;margin-left:6px;padding:6px 0 6px 16px;border-left:1px solid #cbd5e1}
-.ks-logo .ks-g{fill:#ea580c}.ks-logo .ks-k{fill:#0284c7}.ks-logo .ks-s{fill:#1e293b}
-[data-theme="dark"] .ks-slowo{color:#f8fafc}[data-theme="dark"] .ks-slowo i{color:#f97316}
-[data-theme="dark"] .ks-app{color:#e2e8f0;border-left-color:#475569}
-[data-theme="dark"] .ks-logo .ks-g{fill:#f97316}[data-theme="dark"] .ks-logo .ks-k{fill:#38bdf8}[data-theme="dark"] .ks-logo .ks-s{fill:#cbd5e1}
+/* marka (skill /strona, kierunek B): znak SVG + „katalogsystem.pl” + nazwa narzędzia; kolory z tokenów */
+.ks-marka{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none;white-space:nowrap;min-width:0}
+.ks-marka .ks-logo{height:40px;width:auto;flex:none;display:block}
+.ks-logo .ks-g{fill:var(--logo-g)}.ks-logo .ks-k{fill:var(--logo-k)}.ks-logo .ks-s{fill:var(--logo-s)}
+.ks-tekst{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ks-slowo{font-family:var(--display);font-size:1.375rem;font-weight:600;line-height:1;letter-spacing:-.02em;color:var(--text)}
+.ks-pod{font-size:.875rem;line-height:1.1;color:var(--text2)}
+/* status połączenia z katalogiem (w akcjach nagłówka) */
+.conn{font-family:var(--sans);font-size:.8125rem;color:var(--muted);
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding-right:12px;margin-right:4px;border-right:1px solid var(--border)}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.conn.on{color:var(--accent)}
+.conn.on .dot{background:var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 
 /* ===== Panele / dokument ===== */
-.doc{background:var(--surface);border:1px solid var(--border);margin:20px 0}
-.doc-head{background:var(--surface);border-bottom:1px solid var(--text);margin:0 16px;padding:14px 0 10px;
-  display:flex;align-items:center;gap:10px}
-.doc-head h2{flex:0 0 auto;display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:500;
-  font-size:1.125rem;letter-spacing:-.01em;color:var(--text);line-height:1.1}
-.doc-head .badge{margin-left:auto;font-family:var(--mono);font-size:.75rem;color:var(--muted-lt)}
-.doc-body{padding:16px}
+.doc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);margin:20px 0}
+.doc-head{background:transparent;border-bottom:1px solid var(--border);margin:0 18px;padding:16px 0 12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.doc-head h2{flex:0 0 auto;display:flex;align-items:center;gap:9px;font-family:var(--display);font-weight:600;
+  font-size:1.1875rem;letter-spacing:-.015em;color:var(--text);line-height:1.15}
+.doc-head .badge{margin-left:auto;font-family:var(--sans);font-size:.8125rem;color:var(--muted)}
+.doc-body{padding:16px 18px}
 
 /* ===== Pola formularza ===== */
 .grid{display:grid;gap:12px 14px}
 .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
-.fld{display:flex;flex-direction:column;gap:5px}
-label,.fld label{font-family:var(--mono);font-size:.72rem;color:var(--muted-lt);margin:0}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+label,.fld label{font-family:var(--sans);font-size:.8125rem;font-weight:500;color:var(--text2);margin:0}
 input[type=text],input[type=number],input[type=date],input[type=email],select,textarea,
-.fld input,.fld select,.fld textarea{width:100%;padding:9px 12px;border:1px solid var(--border-bright);border-radius:0;
-  font-size:.9rem;color:var(--text);background:var(--surface);font-family:var(--sans);font-weight:400;
+.fld input,.fld select,.fld textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);
+  font-size:.9375rem;color:var(--text);background:var(--surface);font-family:var(--sans);font-weight:400;
   outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus,.fld input:focus,.fld select:focus,.fld textarea:focus{
-  border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
-input::placeholder,textarea::placeholder{color:var(--muted);font-family:var(--sans);font-size:.85rem}
+  border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+input::placeholder,textarea::placeholder{color:var(--muted);font-family:var(--sans);font-size:.875rem;opacity:1}
 textarea{resize:vertical;min-height:72px}
-option{background:var(--surface);color:var(--text)}
+option,optgroup{background:var(--surface);color:var(--text)}
 /* strzałka selecta — selektory muszą mieć tę samą specyficzność co reguła pól wyżej (`.fld select`),
-   inaczej skrót `background:` z tamtej reguły kasuje background-repeat i strzałka kafelkuje się */
-select,.fld select,td select{appearance:none;background-repeat:no-repeat;background-position:right 10px center;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236e6e68'/%3E%3C/svg%3E")}
-select,.fld select{padding-right:28px}
-td select{background-position:right 4px center;padding-right:18px}
-[data-theme="dark"] select,[data-theme="dark"] .fld select,[data-theme="dark"] td select{
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239a9a93'/%3E%3C/svg%3E")}
+   inaczej skrót `background:` z tamtej reguły kasuje background-repeat i strzałka kafelkuje się.
+   Kolor strzałki z tokenu --select-arrow (osobny w każdym motywie). */
+select,.fld select,td select{appearance:none;background-repeat:no-repeat;background-position:right 12px center;background-image:var(--select-arrow)}
+select,.fld select{padding-right:32px}
+td select{background-position:right 6px center;padding-right:20px}
 /* Liczby: Inter z tabular-nums (przecinek pod przecinkiem); serwowany Inter ma 400–600, stąd jawne 600 */
-.stawki .fld input{text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums;
-  font-weight:600;font-size:.85rem}
+.stawki .fld input{text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:600}
 
 /* ===== Tabele ===== */
 .tbl-scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.88rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
 /* tylko tabele z <colgroup> — przy table-layout:fixed tabela bez zadanych szerokości
    rozdzieliłaby kolumny po równo i rozjechała się */
 table.tbl-fix{table-layout:fixed}
-thead th{background:var(--surface);padding:9px 10px;text-align:left;font-family:var(--mono);font-size:.7rem;
-  color:var(--muted-lt);font-weight:400;border-bottom:1px solid var(--border-bright);white-space:nowrap;position:relative}
+thead th{background:var(--surface2);padding:10px 10px;text-align:left;font-family:var(--sans);font-size:.8125rem;
+  color:var(--text2);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;position:relative}
 .tbl-fix thead th{overflow:hidden;text-overflow:ellipsis}
 /* uchwyt do przeciągania szerokości kolumny */
 .col-grip{position:absolute;top:0;right:-3px;width:6px;height:100%;cursor:col-resize;z-index:2;
   user-select:none;touch-action:none}
-.col-grip::after{content:'';position:absolute;top:20%;left:2px;width:2px;height:60%;background:transparent;transition:background .15s}
-.col-grip:hover::after,.col-grip.on::after{background:var(--ember)}
+.col-grip::after{content:'';position:absolute;top:20%;left:2px;width:2px;height:60%;border-radius:1px;background:transparent;transition:background .15s}
+.col-grip:hover::after,.col-grip.on::after{background:var(--blue)}
 tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
 tbody tr:hover{background:var(--surface2)}
-tbody td{padding:4px 6px;vertical-align:middle}
+tbody td{padding:5px 6px;vertical-align:middle}
 .tbl-fix tbody td{vertical-align:top}
-.tbl-fix td.lp,.tbl-fix td.val{padding-top:11px}   /* wyrównanie do pierwszej linii pola tekstowego */
+.tbl-fix td.lp,.tbl-fix td.val{padding-top:13px}   /* wyrównanie do pierwszej linii pola tekstowego */
 /* selektory typu (input[type=number]) mają wyższą specyficzność niż `td input` — stąd jawna lista */
-td input,td select,td input[type=text],td input[type=number],td input[type=date]{width:100%;border:1px solid transparent;
-  background-color:transparent;padding:6px;border-radius:0;color:var(--text);font-size:.82rem;font-family:var(--sans);box-shadow:none}
-td input:hover,td select:hover{border-color:var(--border-bright)}
-td input:focus,td select:focus,td input[type=number]:focus,td input[type=text]:focus{border-color:var(--ember);
-  background-color:var(--surface);box-shadow:inset 0 0 0 1px var(--ember)}
+td input,td select,td input[type=text],td input[type=number],td input[type=date]{width:100%;min-height:36px;border:1px solid transparent;
+  background-color:transparent;padding:6px 8px;border-radius:6px;color:var(--text);font-size:.875rem;font-family:var(--sans);box-shadow:none}
+td input:hover,td select:hover{border-color:var(--border-strong)}
+td input:focus,td select:focus,td input[type=number]:focus,td input[type=text]:focus{border-color:var(--blue);
+  background-color:var(--surface);box-shadow:0 0 0 3px var(--blue-soft)}
 /* pole tekstowe w tabeli — textarea zamiast input, bo input nie zawija długich nazw części.
    Selektor MUSI być `td textarea.txt` (0-1-2): reguła pól formularza obejmuje `.fld textarea` (0-1-1)
    i narzuciłaby min-height 72px oraz tło pola. Enter jest przechwytywany (txtKey), więc w danych
    nie ma znaków nowej linii — zawijanie jest wyłącznie wizualne. */
 td textarea.txt{width:100%;display:block;resize:none;overflow:hidden;box-sizing:border-box;
-  border:1px solid transparent;background-color:transparent;border-radius:0;padding:6px;
-  color:var(--text);font-size:.82rem;font-family:var(--sans);line-height:1.35;min-height:0;outline:none;box-shadow:none}
-td textarea.txt:hover{border-color:var(--border-bright)}
-td textarea.txt:focus{border-color:var(--ember);background-color:var(--surface);box-shadow:inset 0 0 0 1px var(--ember)}
+  border:1px solid transparent;background-color:transparent;border-radius:6px;padding:7px 8px;
+  color:var(--text);font-size:.875rem;font-family:var(--sans);line-height:1.35;min-height:0;outline:none;box-shadow:none}
+td textarea.txt:hover{border-color:var(--border-strong)}
+td textarea.txt:focus{border-color:var(--blue);background-color:var(--surface);box-shadow:0 0 0 3px var(--blue-soft)}
 /* pola liczbowe w tabelach dostają ramkę — bez niej wtapiają się w wiersz i nie widać, że są edytowalne */
 td.num input{text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:500;
   border-color:var(--border);background-color:var(--surface2)}
-td.num input:focus{border-color:var(--ember);background-color:var(--surface)}
-td.num input.rbg{border-color:var(--border-bright);font-weight:600}
+td.num input:focus{border-color:var(--blue);background-color:var(--surface)}
+td.num input.rbg{border-color:var(--border-strong);font-weight:600}
 td.val{text-align:right;font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:600;
-  font-size:.85rem;color:var(--text);white-space:nowrap}
-td.lp{text-align:center;color:var(--muted-lt);width:34px;font-family:var(--mono);
-  font-variant-numeric:tabular-nums;font-size:.75rem}
-.auto-mat{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:.7rem;color:var(--muted-lt);
+  font-size:.9rem;color:var(--text);white-space:nowrap}
+td.lp{text-align:center;color:var(--muted);width:34px;font-family:var(--sans);
+  font-variant-numeric:tabular-nums;font-size:.8125rem}
+tr.zero td.val{color:var(--muted)}
+.auto-mat{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:.75rem;color:var(--muted);
   text-align:right;margin-top:2px;white-space:nowrap}
-/* ostrzeżenie pod polem (VIN krótszy niż 17 znaków) */
-.fld-warn{display:none;font-family:var(--sans);font-size:.78rem;line-height:1.5;color:var(--danger);
-  background:var(--danger-dim);box-shadow:inset 0 2px 0 var(--danger);padding:7px 9px;margin-top:4px;
+/* ostrzeżenie pod polem (VIN krótszy niż 17 znaków, NIP) */
+.fld-warn{display:none;font-family:var(--sans);font-size:.8125rem;line-height:1.5;color:var(--danger);
+  background:var(--danger-dim);border:1px solid var(--danger);border-radius:var(--r-sm);padding:7px 10px;margin-top:4px;
   align-items:center;gap:8px;flex-wrap:wrap}
 .fld-warn.on{display:flex}
-.fld-warn button{background:transparent;border:1px solid var(--danger);color:var(--danger);font-family:var(--sans);
-  font-size:.75rem;font-weight:500;padding:3px 9px;transition:background .15s,color .15s}
+.fld-warn button{background:var(--surface);border:1px solid var(--danger);border-radius:6px;color:var(--danger);font-family:var(--sans);
+  font-size:.8125rem;font-weight:600;padding:4px 10px;transition:background .15s,color .15s}
 .fld-warn button:hover{background:var(--danger);color:var(--surface)}
-#o-vin{text-transform:uppercase;letter-spacing:.04em;font-family:var(--mono)}
+#o-vin{text-transform:uppercase;letter-spacing:.04em;font-family:var(--mono)}   /* VIN = kod → mono */
 /* blok warsztatu — pokazywany dopiero gdy sporządzającym jest warsztat */
 .warsztat-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .warsztat-box.on{display:grid}
 .warsztat-act{display:flex;flex-direction:row;align-items:flex-end;gap:8px}
-.rowmove{background:none;border:none;color:var(--muted-lt);font-family:var(--mono);font-size:.95rem;line-height:1;
-  padding:2px 5px;transition:color .15s}
-.rowmove:hover{color:var(--text)}
-.chk{display:flex;align-items:center;gap:9px;font-size:.88rem;color:var(--text);padding:7px 0;cursor:pointer;
-  font-family:var(--sans);margin:0}
-.chk input{width:16px;height:16px;accent-color:var(--cta);cursor:pointer}
-.rowdel{background:none;border:none;color:var(--muted-lt);font-family:var(--mono);font-size:1rem;line-height:1;
-  padding:2px 6px;transition:color .15s}
-.rowdel:hover{color:var(--danger)}
-.tfoot-add{padding:12px 10px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border)}
-.addbtn{background:transparent;color:var(--text);border:1px dashed var(--border-bright);padding:7px 14px;min-height:36px;
-  font-family:var(--sans);font-size:.8125rem;font-weight:500;transition:background .15s,border-color .15s}
-.addbtn:hover{border-color:var(--text);background:var(--surface2)}
-.addbtn.cat{color:var(--accent);border-color:var(--accent);border-style:solid}
-.addbtn.cat:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
-.subtotal{text-align:right;padding:11px 16px;background:var(--surface2);border-top:1px solid var(--border-bright);
-  font-family:var(--mono);font-size:.75rem;color:var(--muted-lt)}
-.subtotal span{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:1.2rem;font-weight:500;color:var(--primary);
+.rowmove{background:none;border:none;border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:1rem;line-height:1;
+  padding:6px 7px;transition:color .15s,background .15s}
+.rowmove:hover{color:var(--blue-text);background:var(--blue-soft)}
+.chk{display:flex;align-items:center;gap:10px;font-size:.9375rem;color:var(--text);padding:7px 0;cursor:pointer;
+  font-family:var(--sans);font-weight:400;margin:0}
+.chk input{width:18px;height:18px;accent-color:var(--cta);cursor:pointer}
+.rowdel{background:none;border:none;border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:1.1rem;line-height:1;
+  padding:6px 8px;transition:color .15s,background .15s}
+.rowdel:hover{color:var(--danger);background:var(--red-soft)}
+.tfoot-add{padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border)}
+.addbtn{background:var(--surface);color:var(--blue-text);border:1px dashed var(--border-strong);border-radius:var(--r-sm);padding:0 14px;min-height:38px;
+  font-family:var(--sans);font-size:.875rem;font-weight:600;transition:background .15s,border-color .15s}
+.addbtn:hover{border-color:var(--blue);background:var(--blue-soft)}
+.addbtn.cat{color:var(--accent);border-color:var(--green);border-style:solid}
+.addbtn.cat:hover{background:var(--accent-dim);color:var(--accent);border-color:var(--green)}
+.subtotal{text-align:right;padding:12px 18px;background:var(--surface2);border-top:1px solid var(--border);
+  border-radius:0 0 var(--r-lg) var(--r-lg);font-family:var(--sans);font-size:.875rem;color:var(--text2)}
+.subtotal span{font-family:var(--display);font-variant-numeric:tabular-nums;font-size:1.25rem;font-weight:600;color:var(--text);
   letter-spacing:-.01em;margin-left:10px}
 /* wskaźnik materiału w opisie sumy to część zdania, nie kwota */
-.subtotal span#lak-wsk{font-family:var(--mono);font-size:inherit;color:var(--text);margin:0}
+.subtotal span#lak-wsk{font-family:var(--sans);font-size:inherit;font-weight:600;color:var(--text);margin:0}
 
 /* ===== Podsumowanie ===== */
-.recap{display:grid;grid-template-columns:1fr 380px;gap:18px}
+.recap{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
 .recap .notes textarea{width:100%;min-height:120px;resize:vertical}
-.sumbox{border:1px solid var(--border)}
-.sumrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 14px;
-  border-bottom:1px solid var(--border);font-size:.82rem}
-.sumrow .lbl{font-family:var(--mono);font-size:.75rem;color:var(--muted-lt)}
+.sumbox{border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.sumrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 14px;
+  border-bottom:1px solid var(--border);font-size:.9rem}
+.sumrow:last-child{border-bottom:none}
+.sumrow .lbl{font-family:var(--sans);font-size:.875rem;color:var(--text2)}
 .sumrow .amt{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 .sumrow.net{background:var(--surface2)}
 .sumrow.net .amt{font-size:1rem;color:var(--text)}
-.sumrow.gross{background:var(--surface2);border-top:1px solid var(--text)}
-.sumrow.gross .lbl{color:var(--text)}
+.sumrow.gross{background:var(--surface2);border-top:1px solid var(--border-strong)}
+.sumrow.gross .lbl{color:var(--text);font-weight:600}
 .sumrow.gross .amt{color:var(--text);font-size:1.1rem}
-.sumrow.final{background:var(--surface);border-top:2px solid var(--text);border-bottom:none;padding:13px 14px}
-.sumrow.final .lbl{color:var(--text)}
-.sumrow.final .amt{font-family:var(--display);font-weight:500;letter-spacing:-.015em;color:var(--primary);font-size:1.5rem}
+.sumrow.final{background:var(--blue-soft);padding:14px}
+.sumrow.final .lbl{color:var(--text);font-weight:600}
+.sumrow.final .amt{font-family:var(--display);font-weight:600;letter-spacing:-.015em;color:var(--text);font-size:1.5rem}
 .sumrow.corr .amt{color:var(--danger)}
 .sumrow.corr.add .amt{color:var(--accent)}
 .basis{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -273,60 +284,92 @@ td.lp{text-align:center;color:var(--muted-lt);width:34px;font-family:var(--mono)
 .overlay{position:fixed;inset:0;background:var(--overlay-bg);display:none;
   align-items:flex-start;justify-content:center;z-index:400;padding:20px;overflow-y:auto}   /* nad przyklejonym nagłówkiem (z-index 300) */
 .overlay.on{display:flex}
-.modal{background:var(--surface);border:1px solid var(--border-bright);border-radius:2px;width:100%;max-width:720px;margin:auto}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-card);width:100%;max-width:720px;margin:auto}
 .modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.modal-head h3{font-family:var(--display);font-size:1.25rem;font-weight:500;letter-spacing:-.015em;color:var(--text)}
-.modal-head .x{margin-left:auto;background:none;border:none;font-size:1.1rem;color:var(--muted-lt);
-  font-family:var(--mono);line-height:1;transition:color .15s}
-.modal-head .x:hover{color:var(--danger)}
+.modal-head h3{font-family:var(--display);font-size:1.25rem;font-weight:600;letter-spacing:-.015em;color:var(--text)}
+.modal-head .x{margin-left:auto;background:none;border:none;border-radius:6px;width:36px;height:36px;font-size:1.25rem;
+  color:var(--muted);font-family:var(--sans);line-height:1;transition:color .15s,background .15s}
+.modal-head .x:hover{color:var(--danger);background:var(--red-soft)}
 .modal-body{padding:18px 20px}
 .modal-body .login-field{margin-bottom:12px}
-.search-in{width:100%;padding:9px 12px;border:1px solid var(--border-bright);background:var(--surface);color:var(--text);
+.search-in{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);
   font-family:var(--sans);margin-bottom:10px;outline:none}
-.search-in:focus{border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
-.picker-list{max-height:46vh;overflow:auto;border:1px solid var(--border)}
+.search-in:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.picker-list{max-height:46vh;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}
 .pick{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;
   transition:background .1s}
-.pick:hover{background:var(--surface2)}
+.pick:last-child{border-bottom:none}
+.pick:hover{background:var(--tint)}
 /* pozycja już obecna w kosztorysie — zieleń to w tym projekcie kolor potwierdzenia */
 .pick.in{background:var(--accent-dim);cursor:default}
 .pick.in:hover{background:var(--accent-dim)}
-.pick-badge{font-family:var(--mono);font-size:.7rem;color:var(--accent);white-space:nowrap;flex:0 0 auto}
-.pick img{width:44px;height:44px;object-fit:cover;background:var(--surface2);border:1px solid var(--border);flex:0 0 auto}
+.pick-badge{font-family:var(--sans);font-size:.75rem;font-weight:600;color:var(--accent);white-space:nowrap;flex:0 0 auto}
+.pick img{width:44px;height:44px;object-fit:cover;background:var(--surface2);border:1px solid var(--border);border-radius:6px;flex:0 0 auto}
 .pick .nfo{flex:1;min-width:0}
 .pick .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
-.pick .meta{font-family:var(--mono);font-size:.72rem;color:var(--text-dim)}
+.pick .meta{font-family:var(--sans);font-size:.8125rem;color:var(--text2)}
 .pick .pr{font-family:var(--sans);font-variant-numeric:tabular-nums;font-weight:600;font-size:.95rem;
-  color:var(--primary);white-space:nowrap}
-.msg{padding:10px 12px;font-family:var(--sans);font-size:.82rem;margin-top:8px;display:none}
+  color:var(--text);white-space:nowrap}
+.msg{padding:10px 12px;font-family:var(--sans);font-size:.875rem;margin-top:8px;display:none;border-radius:var(--r-sm);border:1px solid transparent}
 .msg.show{display:block}
-.msg.error{background:var(--danger-dim);color:var(--danger);box-shadow:inset 0 2px 0 var(--danger)}
-.msg.ok{background:var(--accent-dim);color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
-.msg.info{background:var(--surface2);color:var(--text);box-shadow:inset 0 2px 0 var(--ember)}
-.hint{font-family:var(--sans);font-size:.78rem;color:var(--text-dim);margin:2px 0 0}
+.msg.error{background:var(--danger-dim);color:var(--danger);border-color:var(--danger)}
+.msg.ok{background:var(--accent-dim);color:var(--accent);border-color:var(--green)}
+.msg.info{background:var(--blue-soft);color:var(--text);border-color:var(--blue)}
+.hint{font-family:var(--sans);font-size:.8125rem;color:var(--text2);margin:2px 0 0;line-height:1.5}
 
 /* ===== Toast ===== */
-#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:200;background:var(--cta);
-  color:var(--on-cta);padding:12px 20px;font-family:var(--sans);font-size:.85rem;border-radius:2px;
-  box-shadow:inset 0 2px 0 var(--ember);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:500;background:var(--text);
+  color:var(--bg);padding:12px 20px;font-family:var(--sans);font-size:.9rem;border-radius:var(--r-sm);
+  box-shadow:var(--shadow-card);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:calc(100vw - 32px)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
-#toast.error{box-shadow:inset 0 2px 0 var(--danger)}
-#toast.ok{box-shadow:inset 0 2px 0 var(--accent)}
+#toast.error{background:var(--red-text);color:#ffffff}
+#toast.ok{background:var(--green-text);color:#ffffff}
+[data-theme="dark"] #toast.error,[data-theme="dark"] #toast.ok{color:#0d1424}
+
+/* ===== Stopka narzędzia (wąska, granatowa) ===== */
+.stopka-waska{background:var(--footer-bg);color:var(--footer-muted);font-size:.8125rem}
+.stopka-waska .stopka-in{max-width:1280px;margin:0 auto;padding:12px 24px;min-height:56px;display:flex;align-items:center;
+  justify-content:space-between;flex-wrap:wrap;gap:6px 24px}
+.stopka-waska nav{display:flex;flex-wrap:wrap;align-items:center}
+.stopka-waska nav a{display:inline-flex;align-items:center;min-height:32px;color:var(--footer-text);text-decoration:none}
+.stopka-waska nav a+a{margin-left:12px;padding-left:12px;border-left:1px solid var(--footer-line)}
+.stopka-waska a:hover{color:#ffffff;text-decoration:underline;text-underline-offset:3px}
+.stopka-waska :focus-visible{outline-color:#8db9f5}
+
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 
-
 /* ===== Responsywność ===== */
-@media(max-width:640px){
-  .appbar{padding:12px 16px;gap:8px}
-  .appbar .brand{padding-right:0;width:100%}
-  .conn{border-right:none}
-  .g4,.g3,.g2{grid-template-columns:1fr 1fr}
-  .recap{grid-template-columns:1fr}
-  .ks-marka{gap:9px}.ks-marka .ks-logo{height:32px}.ks-slowo{font-size:1.125rem}
-  .ks-app{font-size:.875rem;padding-left:12px;margin-left:3px}
-  .fld input,.fld select,.fld textarea{font-size:16px}
+@media(max-width:1180px){
+  .top-in{grid-template-columns:auto 1fr auto;grid-template-areas:"marka nav ikony" "akcje akcje akcje"}
+  .akcje{justify-content:flex-start}
 }
-@media (max-width:480px){.ks-slowo{font-size:1rem}.ks-app{font-size:.75rem}}
+@media(max-width:900px){
+  .recap{grid-template-columns:1fr}
+  .g4{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .top{position:relative}
+  .top-in{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"marka ikony" "nav nav" "akcje akcje"}
+  .burger{display:inline-flex}
+  .top .nav{display:none}
+  .top.otwarte .nav{display:block}
+  .nav-lista{flex-direction:column;align-items:stretch;gap:0;border-top:1px solid var(--border)}
+  .nav-lista>li{border-bottom:1px solid var(--border)}
+  .nav-link{width:100%;justify-content:space-between;min-height:52px}
+  .rozwin{position:static;width:auto;margin:0 0 10px;box-shadow:none}
+  .conn{width:100%;border-right:none;padding-right:0}
+}
+@media(max-width:640px){
+  .wrap{padding:0 16px 40px}
+  .top-in{padding:10px 16px}
+  .stopka-waska .stopka-in{padding:12px 16px}
+  .g3,.g2{grid-template-columns:1fr 1fr}
+  .ks-marka{gap:9px}.ks-marka .ks-logo{height:34px}.ks-slowo{font-size:1.1875rem}.ks-pod{font-size:.8125rem}
+  .fld input,.fld select,.fld textarea,td input,td select,td textarea.txt,.search-in{font-size:16px}
+  .tbtn{padding:0 11px}
+  .doc-head .badge{margin-left:0}
+}
+@media (max-width:420px){.g4,.g3,.g2{grid-template-columns:1fr}}
 
 /* ============ DOKUMENT DO DRUKU ============
    Wydruk nie jest ekranem przemalowanym na biało — to osobny dokument budowany z K
@@ -393,26 +436,45 @@ td.lp{text-align:center;color:var(--muted-lt);width:34px;font-family:var(--mono)
 </head>
 <body>
 
-<!-- ============ APPBAR ============ -->
-<div class="appbar no-print">
-  <div class="brand">
-    <a class="ks-marka" href="https://katalogsystem.pl/" aria-label="katalogsystem.pl · Kosztorys"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-88.60 -102.00 177.21 204.00" class="ks-logo" aria-hidden="true" focusable="false"><path d="M-82.7 -50 L0 -97.8 L82.7 -50 L21.5 -14.7 L0.8 -26.6 L41.4 -50 L0 -73.9 L-62 -38.1 Z" class="ks-g"/><path d="M-84.7 -46.6 L-63.1 -34.2 L-63.1 61.3 L-84.7 48.9 Z M-63.1 2.1 L-15.2 -6.5 L-1.9 1.1 L-1.9 16.4 L-63.1 26.9 Z M-56.5 25 L-36.7 15.4 L-1.9 69.9 L-1.9 96.6 Z" class="ks-k"/><path d="M1.9 1.1 L84.7 -46.6 L84.7 -23.7 L21.8 12.6 L21.8 25.9 L84.7 -10.3 L84.7 48.9 L1.9 96.6 L1.9 73.7 L64.8 37.4 L64.8 24.1 L1.9 60.3 Z" class="ks-s"/></svg><span class="ks-slowo"><b>katalog</b>system<i>.pl</i></span><span class="ks-app">Kosztorys</span></a>
-  </div>
-  <div class="spacer"></div>
-  <span class="conn" id="conn"><span class="dot"></span><span id="conn-txt">Offline</span></span>
-  <button class="tbtn primary" id="btn-connect" onclick="openLogin()">Połącz z katalogiem</button>
-  <button class="tbtn" onclick="importJsonPick()">Wczytaj</button>
-  <button class="tbtn" onclick="saveJson()">Zapisz</button>
-  <button class="tbtn" onclick="exportXlsx()">XLSX</button>
-  <button class="tbtn ok" onclick="doPrint()">Drukuj / PDF</button>
-  <button class="tbtn" onclick="resetAll()" title="Nowy kosztorys (czyści formularz)">Nowy</button>
-  <button class="theme-toggle" onclick="toggleTheme()" title="Zmień motyw" aria-label="Zmień motyw">
-    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-    <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-  </button>
-</div>
+<a class="skip" href="#tresc">Przejdź do treści</a>
 
-<div class="wrap">
+<!-- ============ NAGŁÓWEK (kierunek B „Panel”: marka, lista narzędzi, akcje aplikacji, motyw) ============ -->
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="ks-marka" href="https://katalogsystem.pl/" aria-label="katalogsystem.pl — wszystkie narzędzia"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-88.60 -102.00 177.21 204.00" class="ks-logo" aria-hidden="true" focusable="false"><path d="M-82.7 -50 L0 -97.8 L82.7 -50 L21.5 -14.7 L0.8 -26.6 L41.4 -50 L0 -73.9 L-62 -38.1 Z" class="ks-g"/><path d="M-84.7 -46.6 L-63.1 -34.2 L-63.1 61.3 L-84.7 48.9 Z M-63.1 2.1 L-15.2 -6.5 L-1.9 1.1 L-1.9 16.4 L-63.1 26.9 Z M-56.5 25 L-36.7 15.4 L-1.9 69.9 L-1.9 96.6 Z" class="ks-k"/><path d="M1.9 1.1 L84.7 -46.6 L84.7 -23.7 L21.8 12.6 L21.8 25.9 L84.7 -10.3 L84.7 48.9 L1.9 96.6 L1.9 73.7 L64.8 37.4 L64.8 24.1 L1.9 60.3 Z" class="ks-s"/></svg><span class="ks-tekst"><span class="ks-slowo">katalogsystem.pl</span><span class="ks-pod">Kosztorys</span></span></a>
+    <nav class="nav" id="menu-glowne" aria-label="Główna">
+      <ul class="nav-lista">
+        <li>
+          <button type="button" class="nav-link" id="btn-narzedzia" aria-expanded="false" aria-controls="lista-narzedzi">
+            Narzędzia
+            <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <ul class="rozwin" id="lista-narzedzi" hidden></ul>
+        </li>
+      </ul>
+    </nav>
+    <div class="akcje">
+      <span class="conn" id="conn"><span class="dot"></span><span id="conn-txt">Offline</span></span>
+      <button class="tbtn primary" id="btn-connect" onclick="openLogin()">Połącz z katalogiem</button>
+      <button class="tbtn" onclick="importJsonPick()">Wczytaj</button>
+      <button class="tbtn" onclick="saveJson()">Zapisz</button>
+      <button class="tbtn" onclick="exportXlsx()">XLSX</button>
+      <button class="tbtn ok" onclick="doPrint()">Drukuj / PDF</button>
+      <button class="tbtn" onclick="resetAll()" title="Nowy kosztorys (czyści formularz)">Nowy</button>
+    </div>
+    <div class="ikony">
+      <button type="button" class="ikon-btn theme-toggle" onclick="toggleTheme()" title="Zmień motyw" aria-label="Zmień motyw">
+        <svg class="icon-sun" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <button type="button" class="ikon-btn burger" id="btn-menu" aria-expanded="false" aria-controls="menu-glowne" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="tresc">
 
   <!-- ===== Nagłówek / identyfikacja ===== -->
   <div class="doc">
@@ -612,7 +674,14 @@ td.lp{text-align:center;color:var(--muted-lt);width:34px;font-family:var(--mono)
       </div>
     </div>
   </div>
-</div>
+</main>
+
+<footer class="stopka-waska">
+  <div class="stopka-in">
+    <span>© <span id="rok">2026</span> katalogsystem.pl</span>
+    <nav aria-label="Stopka"><a href="https://katalogsystem.pl/prywatnosc.html">Polityka prywatności</a><a href="https://katalogsystem.pl/regulamin.html">Regulamin</a><a href="mailto:biuro@katalogsystem.pl">Kontakt</a></nav>
+  </div>
+</footer>
 
 <!-- ============ MODAL: login ============ -->
 <div class="overlay" id="ov-login">
@@ -1690,6 +1759,42 @@ async function init(){
   }catch(e){}
 }
 init();
+</script>
+<script>
+// Lista wszystkich narzędzi katalogsystem.pl. Kopia z ~/Projekty/cc/panel/index.html (APPS) — zmiana = 5 plików (patrz SKILL.md).
+const NARZEDZIA = [
+  ['Opinie', 'https://opinia.katalogsystem.pl', 'opinia.katalogsystem.pl'],
+  ['Wycena', 'https://wycena.katalogsystem.pl', 'wycena.katalogsystem.pl'],
+  ['Kosztorysy', 'https://kosztorys.katalogsystem.pl', 'kosztorys.katalogsystem.pl'],
+  ['Lakierowanie', 'https://lakierowanie.katalogsystem.pl', 'lakierowanie.katalogsystem.pl'],
+  ['Korelacja', 'https://korelacja.katalogsystem.pl', 'korelacja.katalogsystem.pl'],
+  ['Katalog części', 'https://katalogsystem.pl/katalog/', 'katalogsystem.pl/katalog'],
+  ['Wirtualny Ekspert', 'https://ekspert.katalogsystem.pl', 'ekspert.katalogsystem.pl'],
+  ['Kalkulatory', 'https://kalkulatory.katalogsystem.pl', 'kalkulatory.katalogsystem.pl'],
+  ['Travel', 'https://travel.katalogsystem.pl', 'travel.katalogsystem.pl'],
+];
+(() => {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const lista = document.getElementById('lista-narzedzi');
+  lista.innerHTML = NARZEDZIA.map(([n, url, host]) => `<li><a href="${esc(url)}"${host === location.hostname ? ' aria-current="page"' : ''}>`
+    + `<b>${esc(n)}</b><span>${esc(host)}</span></a></li>`).join('');
+  const top = document.getElementById('top'), btnN = document.getElementById('btn-narzedzia'), btnM = document.getElementById('btn-menu');
+  const lst = otw => { btnN.setAttribute('aria-expanded', otw); lista.hidden = !otw; };
+  const menu = otw => { btnM.setAttribute('aria-expanded', otw); top.classList.toggle('otwarte', otw); if (!otw) lst(false); };
+  btnN.addEventListener('click', () => lst(lista.hidden));
+  btnM.addEventListener('click', () => { const otw = !top.classList.contains('otwarte'); menu(otw); if (otw) btnN.focus(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!lista.hidden) { lst(false); btnN.focus(); } else if (top.classList.contains('otwarte')) { menu(false); btnM.focus(); }
+  });
+  document.addEventListener('click', e => {
+    if (!lista.hidden && !e.target.closest('#btn-narzedzia, #lista-narzedzi')) lst(false);
+    if (top.classList.contains('otwarte') && !top.contains(e.target)) menu(false);
+  });
+  lista.addEventListener('focusout', e => { if (!e.relatedTarget || !e.relatedTarget.closest('#btn-narzedzia, #lista-narzedzi')) lst(false); });
+  matchMedia('(min-width: 861px)').addEventListener('change', e => { if (e.matches) menu(false); });
+})();
+document.getElementById('rok').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>
