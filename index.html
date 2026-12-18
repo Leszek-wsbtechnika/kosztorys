@@ -1478,7 +1478,7 @@ function printBlocks(t){
   if(String(K.uwagi||'').trim())
     B.push({html:`<div class="p-sec"><h3>${++nr} · Uwagi</h3><div class="p-uwagi">${pE(K.uwagi)}</div></div>`});
 
-  B.push({html:`<div class="p-sign">
+  B.push({keepPrev:true, html:`<div class="p-sign">
     <div><b>${pE(K.podpis1||'')||'&nbsp;'}</b>Podpis sporządzającego</div>
     <div><b>${pE(K.podpis2||'')||'&nbsp;'}</b>Data i podpis zleceniodawcy</div></div>`});
 
@@ -1535,7 +1535,13 @@ function buildPrintDoc(){
 
   blocks.forEach(b=>{
     if(b.type!=='tab'){
-      if(!fits(cur.concat(b.html).join('')) && cur.length) flush();
+      if(!fits(cur.concat(b.html).join('')) && cur.length){
+        // keepPrev: blok nie może zacząć strony sam — zabiera ze sobą poprzedni blok
+        // (podpisy bez podsumowania/uwag na osobnej kartce wyglądają jak zgubiona strona)
+        const prev = b.keepPrev && cur.length>1 ? cur.pop() : null;
+        flush();
+        if(prev) cur.push(prev);
+      }
       cur.push(b.html); return;
     }
     let i=0, cont=false;

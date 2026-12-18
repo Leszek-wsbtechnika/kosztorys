@@ -137,6 +137,8 @@ i wypychało kolumnę „Wartość netto" poza szerokość A4. `@media print` uk
   wysokość pustej strony odjęta od limitu — łapie też marginesy nagłówka i stopki.
 - Tabela dłuższa niż strona jest dzielona z powtórzonym nagłówkiem kolumn i dopiskiem „ciąg dalszy";
   pojedynczy wiersz na końcu strony (sierota) jest przenoszony w całości.
+- Blok z `keepPrev:true` (dziś: podpisy) nie zaczyna strony sam — gdy się nie mieści, zabiera ze sobą
+  poprzedni blok (podsumowanie albo uwagi). Wcześniej podpisy lądowały same na ostatniej kartce.
 - Puste pola, zerowe stawki i sekcje bez pozycji **nie drukują się wcale**. `markZero()`/`tr.zero`
   zostały tylko dla ekranu — wydruk filtruje pozycje sam.
 - Sekcje są numerowane (`1 · Dane kosztorysu` … `7 · Podsumowanie`) numeratorem zliczanym w
