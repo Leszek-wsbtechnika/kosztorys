@@ -86,14 +86,23 @@ DOM↔stan: `readMetaFromDom`/`readStawkiFromDom` (DOM→K), `writeDomFromState`
 
 ### Wyliczenia (czysty JS)
 
-- część: `cenaNetto*ilosc*(1-rabat/100)*(1-potracenie/100)`
+- część: `cenaNetto*ilosc*(1+rabat/100)*(1-potracenie/100)` — **rabat ma znak minus** (`-10` = 10% rabatu), zawsze przez `rabatNorm()` (0…−100; wpisane `10` → `-10`). Potrącenie dodatnie przez `procNorm()` (0…100). Do 12.2026 rabat był dodatni — `migrujRabaty()` w `loadPersist`/imporcie JSON przelicza stare zapisy (idempotentnie)
 - robocizna: `czasRbg * stawkaFor(kategoria)` — `BL`→stawka blacharska; `MECH`/`EL`/`DEM-MONT`→mechaniczna
 - lakier: `robocizna = czasRbg*stawka_lak`; `materiał = matKwota>0 ? matKwota : robocizna*matlak%` (wpisana kwota ma pierwszeństwo; 0 = auto ze wskaźnika; `matlak` domyślnie 40%)
 - normalia = `suma_części * normalia%` (auto w podsumowaniu; blok „Materiały dodatkowe" to osobne pozycje ręczne, **nie** normalia) Dawna pozycja „materiały pomocnicze (% robocizny)" zniknęła — normalia ją zastępują, a `matpom` ze starych zapisów jest ignorowane.
-- podsumowanie: Σ → netto → VAT → brutto → korekty (`+ ubytek merkantylny`, `− udział własny`); `K.podstawa` ('netto'/'brutto') wybiera bazę kwoty końcowej
+- opust od całości: `K.stawki.opust` (≤0, `rabatNorm`) liczony od `razemNetto` → `opustKw`, `nettoPoOpuscie`; **VAT i brutto liczą się od `nettoPoOpuscie`**, podstawa `netto` kwoty końcowej też. Wiersze „Opust”/„Netto po opuście” na ekranie, wydruku i w XLSX tylko gdy `opustKw≠0`
+- podsumowanie: Σ → netto → opust → VAT → brutto → korekty (`+ ubytek merkantylny`, `− udział własny`); `K.podstawa` ('netto'/'brutto') wybiera bazę kwoty końcowej
 - `round2()` na każdym kroku (jak w `katalog`/`czas`); `fmtPl()` ma `useGrouping:'always'`, bo pl-PL domyślnie nie grupuje czterech cyfr i w kolumnie kwot „4258,29" stało obok „18 514,30"
 
-**Stawki to domyślne dla nowych wierszy, nie globalny mnożnik.** `addCzesc`/`submitEntry` prefillują `rabat`/`potracenie` z `K.stawki`, ale faktyczna wartość jest per-pozycja → brak podwójnego liczenia.
+**Rabat i potrącenie w Stawkach ustawiają WSZYSTKIE wiersze części** (`onDomyslnaCzesci(pole,koniec)`, decyzja z 12.2026 — wcześniej działały tylko dla nowych wierszy i użytkownik odbierał to jako błąd). `oninput` zmienia dane i woła `refreshTotals()` (fokus zostaje w polu stawki), `onchange` poprawia wpis w polu i woła `recalc()`, żeby inputy w wierszach pokazały nową wartość. Wartość nadal jest per-pozycja (można ją potem zmienić w wierszu) i nowe wiersze prefillują się z `K.stawki` → brak podwójnego liczenia. Pozostałe stawki (rbg, VAT, normalia, matlak) działają globalnie jak dotąd.
+
+### Numeracja automatyczna
+
+Przełącznik „numeruj automatycznie” pod polem Nr + `#numer-box` (wzór, następny numer, podgląd, „Nadaj numer teraz”). Stan pod **osobnym** kluczem `kosztorys_numeracja` = `{auto, wzor, n, rok}` (poza `K`, jak `kosztorys_warsztat`). Tokeny wzoru: `{n}`, `{rrrr}`, `{rr}`. `loadNum()` zeruje licznik, gdy `rok` ≠ bieżący rok systemowy. Numer nadaje `resetAll()` (gdy `auto`) oraz włączenie przełącznika przy pustym polu; ręczna edycja `m-nr` nie rusza licznika. Licznik jest per przeglądarka — duplikaty między urządzeniami to zaakceptowane ograniczenie (do czasu tabeli `kosztorysy` w Supabase).
+
+### Legenda skrótów na wydruku
+
+`legendaHtml(cz,rb)` dokłada nierozdzielny blok na końcu `printBlocks()` (po podpisach). Pokazuje tylko kody, które wystąpiły w drukowanych pozycjach, plus stałe (rbg, netto, „−”). Znaczenia w jednej stałej `LEGENDA` — nowy kod w `<select>` = wpis w `LEGENDA`. Ustalone z użytkownikiem: O oryginał, Q część o wysokiej jakości, P zamiennik, Z zamiennik o niskiej jakości, Wym/Zam demontaż i montaż.
 
 ### Modal „Dodaj pozycję" (`openEntry`/`submitEntry`)
 
@@ -172,10 +181,16 @@ czyli dokładnie tej klasy błędu, przez którą powstał osobny widok wydruku.
 
 ```js
 buildPrintDoc();                        // beforeprint nie leci przy podglądzie
-for (const sh of document.styleSheets)
-  for (const r of sh.cssRules)
+for (const sh of document.styleSheets) {
+  let rs; try { rs = sh.cssRules; } catch (e) { continue; }   // arkusz Google Fonts rzuca SecurityError
+  for (const r of rs)
     if (r.media && r.media.mediaText.includes('print')) r.media.mediaText = 'screen';
+}
 ```
+
+**Nie wołaj `buildPrintDoc()` ponownie po przełączeniu mediów** — reguła `body > *:not(#printdoc){display:none}`
+ukrywa wtedy sondę (ma klasę `.printdoc`, nie id), pomiar daje 0 i całość „mieści się” na jednej stronie
+z przelewem. Do kolejnego pomiaru przełącz media z powrotem na `print`, zbuduj, i dopiero potem na `screen`.
 
 Kontrola numeryczna zamiast oglądania: sklonuj każdą `.pg` do sondy i sprawdź, że `offsetHeight`
 nie przekracza `271mm` — przelew oznacza obcięcie treści (`overflow:hidden`), a nie widać go na

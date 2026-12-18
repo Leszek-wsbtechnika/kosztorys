@@ -54,7 +54,7 @@ Object.entries({ 's-bl':120, 's-mech':110, 's-lak':130, 's-matlak':40, 's-normal
   's-rabat':0, 's-amort':0, 's-vat':23, 's-ubytek':500, 's-udzial':1000 })
   .forEach(([id, v]) => { $(id).value = String(v); });
 
-K.czesci   = [ { id:1, nrKat:'A1', nazwa:'Błotnik', ilosc:2, cenaNetto:500, rabat:10, potracenie:5 },
+K.czesci   = [ { id:1, nrKat:'A1', nazwa:'Błotnik', ilosc:2, cenaNetto:500, rabat:-10, potracenie:5 },   // rabat ze znakiem minus
                { id:2, nrKat:'B2', nazwa:'Lampa',   ilosc:1, cenaNetto:320.55, rabat:0, potracenie:0 } ];
 K.robocizna= [ { id:3, opis:'Wymiana błotnika', kategoria:'BL', rodzaj:'W', czasRbg:4.5 },
                { id:4, opis:'Diagnostyka',      kategoria:'EL', rodzaj:'N', czasRbg:1.25 } ];
@@ -123,5 +123,39 @@ N.lakier = [ { id:11, element:'Lampa', m2:0, czasRbg:'', matKwota:0 } ];
 ctx.buildLakierSystemPayload(N, '');
 const w4 = ctx.mergeLakier(N.lakier, JSON.parse(JSON.stringify(zLS.slice(0, 2))));
 ok('nowy dokument: stary payload = 0 zaktualizowanych', w4.zaktualizowane === 0 && N.lakier[0].element === 'Lampa', { w4, row:N.lakier[0] });
+
+// --- Rabat ujemny, migracja starych zapisów, opust od całości netto ---
+ok('rabatNorm: 10 → −10, −150 → −100, pusty → 0',
+  ctx.rabatNorm(10) === -10 && ctx.rabatNorm(-150) === -100 && Object.is(ctx.rabatNorm(''), 0));
+const S = ctx.blankState();
+S.stawki.rabat = 10; S.czesci = [ { id:1, cenaNetto:100, ilosc:1, rabat:10, potracenie:0 } ];
+ctx.migrujRabaty(S);
+ok('migracja: stary rabat 10 → −10 (wiersz i stawka)', S.czesci[0].rabat === -10 && S.stawki.rabat === -10, S);
+ok('migracja: wartość części bez zmian (100 → 90)', ctx.valCzesc(S.czesci[0]) === 90, ctx.valCzesc(S.czesci[0]));
+ctx.migrujRabaty(S);
+ok('migracja idempotentna', S.czesci[0].rabat === -10);
+
+$('s-opust').value = '5';            // wpis dodatni → traktowany jak −5
+const wo = ctx.__recalc();
+ok('opust −5%: kwota od razem netto', wo.opust === -5 && wo.opustKw === -146, wo);   // 2919.96 * −5% = −146.00
+ok('opust: netto po opuście, VAT i brutto od kwoty po opuście',
+  wo.nettoPoOpuscie === 2773.96 && wo.vatKw === 638.01 && wo.razemBrutto === 3411.97, wo);
+ok('opust: kwota końcowa = brutto + ubytek − udział', wo.koncowa === 2911.97, wo);
+$('s-opust').value = '0';
+
+// rabat w Stawkach nadpisuje wszystkie wiersze części
+$('s-rabat').value = '20';
+ctx.onDomyslnaCzesci('rabat', true);
+ok('rabat ogólny: wszystkie wiersze dostają −20', K.czesci.every(r => r.rabat === -20) && $('s-rabat').value === -20, K.czesci.map(r => r.rabat));
+const wr = ctx.__recalc();
+ok('rabat ogólny: suma części przeliczona', wr.sumCz === 1016.44, wr.sumCz);   // 500*2*0.8*0.95 + 320.55*0.8
+
+// numeracja: wzór, licznik, nowy rok
+ctx.localStorage.setItem('kosztorys_numeracja', JSON.stringify({ auto:true, wzor:'K/{n}/{rrrr}', n:7, rok:new Date().getFullYear() }));
+ok('numeracja: wzór', ctx.numFormat(ctx.loadNum()) === `K/7/${new Date().getFullYear()}`);
+ctx.nadajNumer(false);
+ok('numeracja: nadanie zwiększa licznik', $('m-nr').value === `K/7/${new Date().getFullYear()}` && ctx.loadNum().n === 8);
+ctx.localStorage.setItem('kosztorys_numeracja', JSON.stringify({ auto:true, wzor:'{n}/{rr}', n:40, rok:2001 }));
+ok('numeracja: nowy rok → od 1', ctx.loadNum().n === 1 && ctx.numFormat(ctx.loadNum()) === `1/${String(new Date().getFullYear()).slice(2)}`);
 
 if (fail) { console.error(`\n✗ ${fail} błędów`); process.exit(1); }

@@ -234,6 +234,12 @@ tr.zero td.val{color:var(--muted)}
 /* blok warsztatu — pokazywany dopiero gdy sporządzającym jest warsztat */
 .warsztat-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .warsztat-box.on{display:grid}
+/* automatyczna numeracja — ustawienia widoczne dopiero po włączeniu przełącznika */
+.numer-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.numer-box.on{display:grid}
+.chk.chk-sm{font-size:.8125rem;color:var(--text2);padding:4px 0 0;gap:8px}
+.chk.chk-sm input{width:15px;height:15px}
+.num-podglad{padding:9px 0 6px;font-weight:600;color:var(--text)}
 .warsztat-act{display:flex;flex-direction:row;align-items:flex-end;gap:8px}
 .rowmove{background:none;border:none;border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:1rem;line-height:1;
   padding:6px 7px;transition:color .15s,background .15s}
@@ -420,6 +426,11 @@ tr.zero td.val{color:var(--muted)}
   font-weight:700;font-size:11pt;padding:2mm 0}
 .printdoc .p-uwagi{font-size:8.5pt;line-height:1.5;white-space:pre-wrap;margin-top:1mm}
 .printdoc .p-sign{display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-top:14mm}
+.printdoc .p-legenda{margin-top:8mm;padding-top:2.5mm;border-top:.4pt solid #999;font-size:6.5pt;line-height:1.45;color:#333}
+.printdoc .p-legenda h3{font-size:7pt;margin:0 0 1.5mm;border:none;padding:0}
+.printdoc .p-leg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}
+.printdoc .p-legenda h4{font-size:6.5pt;font-weight:700;margin:0 0 .8mm}
+.printdoc .p-legenda p{margin:0}
 .printdoc .p-sign div{border-top:.5pt solid #000;padding-top:1.5mm;font-size:6.5pt;
   text-transform:uppercase;letter-spacing:.06em;color:#555;font-family:var(--sans)}
 .printdoc .p-sign b{display:block;font-family:var(--serif);font-size:9pt;font-weight:400;
@@ -481,7 +492,8 @@ tr.zero td.val{color:var(--muted)}
     <div class="doc-head"><h2>Dane kosztorysu</h2></div>
     <div class="doc-body">
       <div class="grid g4">
-        <div class="fld"><label>Nr kosztorysu</label><input id="m-nr" oninput="touch()"></div>
+        <div class="fld"><label>Nr kosztorysu</label><input id="m-nr" oninput="touch()">
+          <label class="chk chk-sm no-print"><input type="checkbox" id="num-auto" onchange="onNumAuto()"> numeruj automatycznie</label></div>
         <div class="fld"><label>Data</label><input type="date" id="m-data" oninput="touch()"></div>
         <div class="fld"><label>Sporządzający</label><input id="m-sporz" placeholder="imię i nazwisko" oninput="touch()"></div>
         <div class="fld"><label>Sporządzający — rodzaj</label>
@@ -492,6 +504,15 @@ tr.zero td.val{color:var(--muted)}
         <div class="fld"><label>Ubezpieczyciel</label><input id="m-ubez" oninput="touch()"></div>
         <div class="fld"><label>Nr szkody</label><input id="m-szkoda" oninput="touch()"></div>
         <div class="fld"><label>Nr polisy</label><input id="m-polisa" oninput="touch()"></div>
+      </div>
+      <!-- automatyczna numeracja: licznik w localStorage (kosztorys_numeracja), poza K -->
+      <div class="grid g3 numer-box no-print" id="numer-box">
+        <div class="fld"><label>Wzór numeru</label><input id="num-wzor" placeholder="K/{n}/{rrrr}" oninput="onNumCfg()">
+          <p class="hint">{n} — kolejny numer, {rrrr} — rok, {rr} — rok dwucyfrowo</p></div>
+        <div class="fld"><label>Następny numer</label><input type="number" min="1" step="1" id="num-n" oninput="onNumCfg()">
+          <p class="hint">licznik zaczyna od 1 w każdym nowym roku</p></div>
+        <div class="fld"><label>Podgląd</label><div class="hint num-podglad" id="num-podglad"></div>
+          <button class="tbtn" onclick="nadajNumer(true)" title="Wpisz następny numer do tego kosztorysu">Nadaj numer teraz</button></div>
       </div>
       <!-- widoczne tylko dla rodzaju „Warsztat"; dane można zapamiętać między kosztorysami -->
       <div class="grid g3 warsztat-box" id="warsztat-box">
@@ -535,16 +556,20 @@ tr.zero td.val{color:var(--muted)}
   <!-- ===== Parametry stawek ===== -->
   <div class="doc stawki">
     <div class="doc-head"><h2>Parametry kalkulacji (stawki)</h2>
-      <span class="badge no-print">domyślne dla nowych pozycji — wartości per-pozycja edytujesz w tabelach</span></div>
+      <span class="badge no-print">rabat i potrącenie ustawiają wszystkie części — pojedynczą pozycję zmienisz w tabeli</span></div>
     <div class="doc-body">
       <div class="grid g4">
-        <div class="fld"><label>Stawka rbg — blacharska (zł)</label><input type="number" id="s-bl" value="120" oninput="onStawki()"></div>
-        <div class="fld"><label>Stawka rbg — mechaniczna (zł)</label><input type="number" id="s-mech" value="120" oninput="onStawki()"></div>
-        <div class="fld"><label>Stawka rbg — lakiernicza (zł)</label><input type="number" id="s-lak" value="130" oninput="onStawki()"></div>
+        <div class="fld"><label>Stawka rbg — blacharska (zł netto)</label><input type="number" id="s-bl" value="120" oninput="onStawki()"></div>
+        <div class="fld"><label>Stawka rbg — mechaniczna (zł netto)</label><input type="number" id="s-mech" value="120" oninput="onStawki()"></div>
+        <div class="fld"><label>Stawka rbg — lakiernicza (zł netto)</label><input type="number" id="s-lak" value="130" oninput="onStawki()"></div>
         <div class="fld"><label>Wskaźnik materiału lak. (% robocizny lak.)</label><input type="number" id="s-matlak" value="40" oninput="onStawki()"></div>
         <div class="fld"><label>Normalia (% z części)</label><input type="number" id="s-normalia" value="2" oninput="onStawki()"></div>
-        <div class="fld"><label>Rabat na części — domyślny (%)</label><input type="number" id="s-rabat" value="0" oninput="onStawki()"></div>
-        <div class="fld"><label>Potrącenie amortyzacyjne — domyślne (%)</label><input type="number" id="s-amort" value="0" oninput="onStawki()"></div>
+        <div class="fld"><label>Rabat na części — wszystkie (%)</label><input type="number" id="s-rabat" value="0" max="0" min="-100" step="1"
+          placeholder="np. -10" oninput="onDomyslnaCzesci('rabat')" onchange="onDomyslnaCzesci('rabat',true)"></div>
+        <div class="fld"><label>Potrącenie amort. — wszystkie (%)</label><input type="number" id="s-amort" value="0" min="0" max="100" step="1"
+          oninput="onDomyslnaCzesci('potracenie')" onchange="onDomyslnaCzesci('potracenie',true)"></div>
+        <div class="fld"><label>Opust od całości netto (%)</label><input type="number" id="s-opust" value="0" max="0" min="-100" step="1"
+          placeholder="np. -5" oninput="onStawki()" onchange="this.value=rabatNorm(this.value);onStawki()"></div>
         <div class="fld"><label>VAT (%)</label><input type="number" id="s-vat" value="23" oninput="onStawki()"></div>
         <div class="fld"><label>Merkantylny ubytek wartości (zł)</label><input type="number" id="s-ubytek" value="0" oninput="onStawki()"></div>
         <div class="fld"><label>Udział własny (zł)</label><input type="number" id="s-udzial" value="0" oninput="onStawki()"></div>
@@ -801,7 +826,7 @@ function blankState(){
     // vinKrotki = użytkownik potwierdził, że numer jest krótszy niż 17 znaków (maszyna, nie pojazd drogowy)
     obiekt:{ typ:'Naczepa', marka:'', model:'', vin:'', vinKrotki:false, rej:'', rok:'', przebieg:'', data1:'' },
     warsztat:{ nazwa:'', adres:'', nip:'' },
-    stawki:{ bl:120, mech:120, lak:130, matlak:40, normalia:2, rabat:0, amort:0, vat:23, ubytek:0, udzial:0 },
+    stawki:{ bl:120, mech:120, lak:130, matlak:40, normalia:2, rabat:0, amort:0, opust:0, vat:23, ubytek:0, udzial:0 },
     czesci:[], robocizna:[], lakier:[], matdod:[],
     uwagi:'', podpis1:'', podpis2:'', podstawa:'brutto',
     // sid = identyfikator dokumentu; wchodzi w ref wierszy lakierowania wysyłanych do LakierSystem
@@ -816,6 +841,10 @@ function round2(n){ return Math.round((+n||0)*100)/100; }
 function fmtPl(n){ return (Math.round((+n||0)*100)/100).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'}); }
 function zl(n){ return fmtPl(n)+' zł'; }
 function num(v){ const n=parseFloat(String(v).replace(',','.')); return isNaN(n)?0:n; }
+// rabat / opust: tylko 0 albo wartość ujemna, maks. −100%; wpisane „10" zamienia się na „−10"
+function rabatNorm(v){ return -Math.min(100,Math.abs(num(v))) || 0; }   // || 0: bez „-0"
+// potrącenie: 0…100%
+function procNorm(v){ return Math.min(100,Math.max(0,num(v))); }
 function $(id){ return document.getElementById(id); }
 function toast(msg,type='',ms=2600){ const t=$('toast'); t.textContent=msg; t.className='show '+type; setTimeout(()=>t.className='',ms); }
 function markZero(cell,isZero){ if(cell&&cell.closest){ const tr=cell.closest('tr'); if(tr) tr.classList.toggle('zero',isZero); } }
@@ -901,6 +930,46 @@ function saveWarsztat(){
 }
 function forgetWarsztat(){ localStorage.removeItem(WARSZTAT_KEY); toast('Zapamiętany warsztat usunięty'); }
 
+/* ================= Automatyczna numeracja =================
+   Ustawienia i licznik pod osobnym kluczem (jak warsztat) — przeżywają „Nowy kosztorys".
+   Numer nadaje resetAll() (gdy auto włączone) albo przycisk „Nadaj numer teraz"; ręczna poprawka
+   pola Nr nie rusza licznika. Licznik wraca do 1 z nowym rokiem (rok z daty systemowej).
+   Licznik jest per przeglądarka — na dwóch urządzeniach numery mogą się powtórzyć. */
+const NUM_KEY='kosztorys_numeracja';
+function loadNum(){
+  const rok=new Date().getFullYear();
+  let c=null; try{ c=JSON.parse(localStorage.getItem(NUM_KEY)||'null'); }catch(e){}
+  c=Object.assign({ auto:false, wzor:'K/{n}/{rrrr}', n:1, rok }, c||{});
+  if(c.rok!==rok){ c.n=1; c.rok=rok; saveNum(c); }   // nowy rok → numeracja od 1
+  return c;
+}
+function saveNum(c){ try{ localStorage.setItem(NUM_KEY,JSON.stringify(c)); }catch(e){} }
+function numFormat(c){
+  const rok=String(c.rok), wzor=String(c.wzor||'').trim()||'{n}';
+  return wzor.replace(/\{n\}/g,String(c.n)).replace(/\{rrrr\}/g,rok).replace(/\{rr\}/g,rok.slice(2));
+}
+function writeNumUi(){
+  const c=loadNum();
+  $('num-auto').checked=!!c.auto; $('num-wzor').value=c.wzor; $('num-n').value=c.n;
+  $('num-podglad').textContent='Następny: '+numFormat(c);
+  $('numer-box').classList.toggle('on',!!c.auto);
+}
+function onNumAuto(){
+  const c=loadNum(); c.auto=$('num-auto').checked; saveNum(c); writeNumUi();
+  if(c.auto && !$('m-nr').value.trim()) nadajNumer(false);
+}
+function onNumCfg(){
+  const c=loadNum(); c.wzor=$('num-wzor').value; c.n=Math.max(1,Math.floor(num($('num-n').value))||1);
+  saveNum(c); $('num-podglad').textContent='Następny: '+numFormat(c);
+}
+function nadajNumer(zPrzycisku){
+  const c=loadNum(); if(!zPrzycisku && !c.auto) return;
+  const nowy=numFormat(c), stary=$('m-nr').value.trim();
+  if(zPrzycisku && stary && stary!==nowy && !confirm(`Zastąpić numer „${stary}" numerem „${nowy}"?`)) return;
+  $('m-nr').value=nowy; c.n++; saveNum(c); writeNumUi(); touch();
+  if(zPrzycisku) toast('Nadano numer '+nowy,'ok');
+}
+
 /* ================= Stawki: zwróć stawkę rbg wg kategorii ================= */
 function stawkaFor(kat){
   if(kat==='BL') return K.stawki.bl;
@@ -923,8 +992,8 @@ function renderCzesci(){
       <td class="num"><input type="number" min="0" step="1" value="${r.ilosc}" oninput="upd('czesci',${r.id},'ilosc',this.value,true)"></td>
       <td class="num"><input type="number" min="0" step="0.01" value="${r.cenaNetto}" oninput="upd('czesci',${r.id},'cenaNetto',this.value,true)"></td>
       <td><select onchange="upd('czesci',${r.id},'rodzaj',this.value)">${opt(['O','Q','P','Z'],r.rodzaj)}</select></td>
-      <td class="num"><input type="number" min="0" step="1" value="${r.rabat}" oninput="upd('czesci',${r.id},'rabat',this.value,true)"></td>
-      <td class="num"><input type="number" min="0" step="1" value="${r.potracenie}" oninput="upd('czesci',${r.id},'potracenie',this.value,true)"></td>
+      <td class="num"><input type="number" max="0" min="-100" step="1" value="${r.rabat}" oninput="upd('czesci',${r.id},'rabat',this.value,true)" onchange="this.value=rabatNorm(this.value)"></td>
+      <td class="num"><input type="number" min="0" max="100" step="1" value="${r.potracenie}" oninput="upd('czesci',${r.id},'potracenie',this.value,true)" onchange="this.value=procNorm(this.value)"></td>
       <td class="val" id="vc-${r.id}">${zl(valCzesc(r))}</td>
       <td class="no-print"><button class="rowmove" onclick="openMove(${r.id})"
             title="Przenieś nazwę do robocizny / lakierowania">→</button><button class="rowdel" onclick="del('czesci',${r.id})">×</button></td>`;
@@ -983,7 +1052,8 @@ function esc(s){ return String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;'
 function opt(arr,sel){ return arr.map(v=>`<option ${v===sel?'selected':''}>${v}</option>`).join(''); }
 
 /* ================= Wyliczenia ================= */
-function valCzesc(r){ return round2(num(r.cenaNetto)*num(r.ilosc)*(1-num(r.rabat)/100)*(1-num(r.potracenie)/100)); }
+// rabat zapisany ze znakiem minus (−10 = 10% rabatu), potrącenie dodatnie
+function valCzesc(r){ return round2(num(r.cenaNetto)*num(r.ilosc)*(1+rabatNorm(r.rabat)/100)*(1-procNorm(r.potracenie)/100)); }
 function valRobocizna(r){ return round2(num(r.czasRbg)*stawkaFor(r.kategoria)); }
 function valLakier(r){
   const robocizna=round2(num(r.czasRbg)*K.stawki.lak);
@@ -1021,10 +1091,14 @@ function refreshTotals(){
   const sumMatDod=round2(K.matdod.reduce((s,r)=>s+num(r.kwota),0));
 
   const razemNetto=round2(sumCz+sumRob+sumLak+normalia+sumMatDod);
-  const vatKw=round2(razemNetto*num(K.stawki.vat)/100);
-  const razemBrutto=round2(razemNetto+vatKw);
+  // opust od całości netto (≤0) — obniża podstawę VAT, jak rabat od całej faktury
+  const opust=rabatNorm(K.stawki.opust);
+  const opustKw=round2(razemNetto*opust/100);
+  const nettoPoOpuscie=round2(razemNetto+opustKw);
+  const vatKw=round2(nettoPoOpuscie*num(K.stawki.vat)/100);
+  const razemBrutto=round2(nettoPoOpuscie+vatKw);
 
-  const baza = K.podstawa==='netto' ? razemNetto : razemBrutto;
+  const baza = K.podstawa==='netto' ? nettoPoOpuscie : razemBrutto;
   const ubytek=round2(num(K.stawki.ubytek)), udzial=round2(num(K.stawki.udzial));
   const koncowa=round2(baza + ubytek - udzial);
 
@@ -1041,6 +1115,8 @@ function refreshTotals(){
     <div class="sumrow"><span class="lbl">Normalia (${fmtPl(K.stawki.normalia)}% z części)</span><span class="amt">${zl(normalia)}</span></div>
     <div class="sumrow"><span class="lbl">Materiały dodatkowe (pozycje ręczne)</span><span class="amt">${zl(sumMatDod)}</span></div>
     <div class="sumrow net"><span class="lbl">Razem netto</span><span class="amt">${zl(razemNetto)}</span></div>
+    ${opustKw?`<div class="sumrow corr"><span class="lbl">Opust od całości (${fmtPct(opust)})</span><span class="amt">${ptMinus(-opustKw)}</span></div>
+    <div class="sumrow net"><span class="lbl">Netto po opuście</span><span class="amt">${zl(nettoPoOpuscie)}</span></div>`:''}
     <div class="sumrow"><span class="lbl">VAT (${fmtPl(K.stawki.vat)}%)</span><span class="amt">${zl(vatKw)}</span></div>
     <div class="sumrow gross"><span class="lbl">Razem brutto</span><span class="amt">${zl(razemBrutto)}</span></div>
     <div class="basis no-print">
@@ -1052,7 +1128,7 @@ function refreshTotals(){
     <div class="sumrow corr add"><span class="lbl">+ Merkantylny ubytek wartości</span><span class="amt">${zl(ubytek)}</span></div>
     <div class="sumrow corr"><span class="lbl">− Udział własny</span><span class="amt">−${zl(udzial)}</span></div>
     <div class="sumrow final"><span class="lbl">Kwota końcowa (${K.podstawa})</span><span class="amt">${zl(koncowa)}</span></div>`;
-  return { sumCz,sumRob,lakRob,lakMat,sumLak,normalia,sumMatDod,razemNetto,vatKw,razemBrutto,ubytek,udzial,koncowa };
+  return { sumCz,sumRob,lakRob,lakMat,sumLak,normalia,sumMatDod,razemNetto,opust,opustKw,nettoPoOpuscie,vatKw,razemBrutto,ubytek,udzial,koncowa };
 }
 function opt2(arr,sel){ return arr.map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join(''); }
 
@@ -1060,14 +1136,26 @@ function opt2(arr,sel){ return arr.map(v=>`<option value="${v}" ${v===sel?'selec
 function upd(tab,id,field,val,isNum){
   const r=K[tab].find(x=>x.id===id); if(!r) return;
   r[field]=isNum? num(val) : val;
+  if(tab==='czesci' && field==='rabat') r.rabat=rabatNorm(val);
+  if(tab==='czesci' && field==='potracenie') r.potracenie=procNorm(val);
   refreshTotals(); persist();   // bez przebudowy wierszy → input zachowuje focus
 }
 function onStawki(){ refreshTotals(); persist(); }
+/* Rabat i potrącenie w Stawkach ustawiają wartość we WSZYSTKICH wierszach części.
+   oninput: tylko dane + sumy (bez przebudowy — fokus zostaje w polu stawki);
+   onchange (koniec edycji): poprawiamy wpis w polu i przebudowujemy tabelę, żeby wiersze pokazały nową wartość. */
+function onDomyslnaCzesci(pole,koniec){
+  const el=$(pole==='rabat'?'s-rabat':'s-amort');
+  const v = pole==='rabat' ? rabatNorm(el.value) : procNorm(el.value);
+  K.czesci.forEach(r=>{ r[pole]=v; });
+  if(koniec){ el.value=v; recalc(); } else refreshTotals();
+  persist();
+}
 function del(tab,id){ K[tab]=K[tab].filter(x=>x.id!==id); recalc(); persist(); }
 
 function addCzesc(p){
   K.czesci.push({ id:uid(), nrKat:p?.nrKat||'', nazwa:p?.nazwa||'', ilosc:1,
-    cenaNetto:p?.cenaNetto??0, rodzaj:p?.rodzaj||'O', rabat:num(K.stawki.rabat), potracenie:num(K.stawki.amort) });
+    cenaNetto:p?.cenaNetto??0, rodzaj:p?.rodzaj||'O', rabat:rabatNorm(K.stawki.rabat), potracenie:procNorm(K.stawki.amort) });
   recalc(); persist();
 }
 function addRobocizna(){ K.robocizna.push({ id:uid(), opis:'', kategoria:'BL', rodzaj:'W', czasRbg:0 }); recalc(); persist(); }
@@ -1087,7 +1175,7 @@ function submitEntry(){
   const rodzaj=$('e-rodzaj').value, robN=num($('e-robn').value), katN=$('e-katn').value, rodzN=$('e-rodzn').value, robL=num($('e-robl').value);
   let added=0;
   if(cenaRaw!=='' || nrKat){
-    K.czesci.push({ id:uid(), nrKat, nazwa, ilosc, cenaNetto:cena, rodzaj, rabat:num(K.stawki.rabat), potracenie:num(K.stawki.amort) }); added++;
+    K.czesci.push({ id:uid(), nrKat, nazwa, ilosc, cenaNetto:cena, rodzaj, rabat:rabatNorm(K.stawki.rabat), potracenie:procNorm(K.stawki.amort) }); added++;
   }
   if(robN>0){ K.robocizna.push({ id:uid(), opis:nazwa, kategoria:katN, rodzaj:rodzN, czasRbg:robN }); added++; }
   if(robL>0){ K.lakier.push({ id:uid(), element:nazwa, m2:0, czasRbg:robL, matKwota:0 }); added++; }
@@ -1109,8 +1197,8 @@ function readMetaFromDom(){
 function readStawkiFromDom(){
   K.stawki={ bl:num($('s-bl').value), mech:num($('s-mech').value), lak:num($('s-lak').value),
     matlak:num($('s-matlak').value), normalia:num($('s-normalia').value),
-    rabat:num($('s-rabat').value),
-    amort:num($('s-amort').value), vat:num($('s-vat').value), ubytek:num($('s-ubytek').value), udzial:num($('s-udzial').value) };
+    rabat:rabatNorm($('s-rabat').value), opust:rabatNorm($('s-opust').value),
+    amort:procNorm($('s-amort').value), vat:num($('s-vat').value), ubytek:num($('s-ubytek').value), udzial:num($('s-udzial').value) };
 }
 function writeDomFromState(){
   const m=K.meta,o=K.obiekt,s=K.stawki;
@@ -1123,7 +1211,7 @@ function writeDomFromState(){
   $('o-typ').value=o.typ; $('o-marka').value=o.marka; $('o-model').value=o.model; $('o-vin').value=o.vin;
   $('o-rej').value=o.rej; $('o-rok').value=o.rok; $('o-przebieg').value=o.przebieg; $('o-data1').value=o.data1;
   $('s-bl').value=s.bl; $('s-mech').value=s.mech; $('s-lak').value=s.lak; $('s-matlak').value=s.matlak;
-  $('s-normalia').value=s.normalia; $('s-rabat').value=s.rabat;
+  $('s-normalia').value=s.normalia; $('s-rabat').value=s.rabat; $('s-opust').value=s.opust;
   $('s-amort').value=s.amort; $('s-vat').value=s.vat;
   $('s-ubytek').value=s.ubytek; $('s-udzial').value=s.udzial;
   $('m-uwagi').value=K.uwagi||''; $('m-podpis1').value=K.podpis1||''; $('m-podpis2').value=K.podpis2||'';
@@ -1138,8 +1226,17 @@ function loadPersist(){
     const o=JSON.parse(raw);
     if(o&&o.K){ K=Object.assign(blankState(),o.K);
       K.stawki=Object.assign(blankState().stawki,o.K.stawki||{});
+      migrujRabaty(K);
       idc=o.idc||1; }
   }catch(e){}
+}
+
+/* Do 12.2026 rabat zapisywano dodatnio (10 = 10% rabatu). Teraz ma znak minus — stare zapisy
+   przeliczamy przy wczytaniu. Operacja idempotentna (rabatNorm daje zawsze ≤0), więc sumy się nie zmieniają. */
+function migrujRabaty(D){
+  D.stawki.rabat=rabatNorm(D.stawki.rabat);
+  D.stawki.opust=rabatNorm(D.stawki.opust);
+  (D.czesci||[]).forEach(r=>{ r.rabat=rabatNorm(r.rabat); });
 }
 
 /* ================= JSON eksport/import ================= */
@@ -1161,6 +1258,7 @@ function importJsonFile(ev){
       const o=JSON.parse(rd.result);
       K=Object.assign(blankState(),o);
       K.stawki=Object.assign(blankState().stawki,o.stawki||{});
+      migrujRabaty(K);
       idc=Math.max(1,...['czesci','robocizna','lakier','matdod'].flatMap(t=>(K[t]||[]).map(r=>r.id||0)))+1;
       writeDomFromState(); recalc(); persist();
       toast('Wczytano kosztorys','ok');
@@ -1262,7 +1360,9 @@ function pE(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function pDate(d){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d||'')); return m?`${m[3]}.${m[2]}.${m[1]}`:(d||''); }
 // puste pola nie drukują się wcale — żadnych pustych rubryk w dokumencie
 function pF(label,val){ const v=String(val??'').trim(); return v?`<div class="p-f"><span>${pE(label)}</span><b>${pE(v)}</b></div>`:''; }
-function pPct(v){ return num(v)? fmtPl(v)+'%' : '—'; }
+function pPct(v){ return num(v)? (num(v)<0?'−':'')+fmtPl(Math.abs(num(v)))+'%' : '—'; }
+// procent w linii prozą: bez zbędnych zer, minus typograficzny („−10%")
+function fmtPct(v){ const n=num(v); return (n<0?'−':'')+(+Math.abs(n).toFixed(2))+'%'; }
 function pNum(v){ return num(v)? fmtPl(v) : '—'; }
 
 function printHead(n,total){
@@ -1312,10 +1412,11 @@ function printBlocks(t){
   // stawki jako jedna linia — tylko niezerowe, żeby nie drukować rubryk z zerami
   const st=[];
   // w linii prozą „40,00%" wygląda sztucznie — procenty bez zbędnych zer, kwoty normalnie
-  const stAdd=(lbl,val,suf)=>{ if(num(val)) st.push(`${lbl} <b>${suf==='%'?+num(val):fmtPl(val)}${suf}</b>`); };
-  stAdd('rbg blacharska',s.bl,' zł'); stAdd('rbg mechaniczna',s.mech,' zł'); stAdd('rbg lakiernicza',s.lak,' zł');
+  const stAdd=(lbl,val,suf)=>{ if(num(val)) st.push(`${lbl} <b>${suf==='%'?fmtPct(val):fmtPl(val)+suf}</b>`); };
+  stAdd('rbg blacharska',s.bl,' zł netto'); stAdd('rbg mechaniczna',s.mech,' zł netto'); stAdd('rbg lakiernicza',s.lak,' zł netto');
   stAdd('materiał lakierniczy',s.matlak,'%'); stAdd('normalia',s.normalia,'%');
-  stAdd('rabat domyślny na części',s.rabat,'%'); stAdd('potrącenie amortyzacyjne',s.amort,'%');
+  stAdd('rabat na części',s.rabat,'%'); stAdd('potrącenie amortyzacyjne',s.amort,'%');
+  stAdd('opust od całości netto',s.opust,'%');
   stAdd('VAT',s.vat,'%'); stAdd('merkantylny ubytek wartości',s.ubytek,' zł'); stAdd('udział własny',s.udzial,' zł');
   if(st.length) B.push({html:`<div class="p-sec"><h3>${++nr} · Stawki i wskaźniki kalkulacji</h3><div class="p-strip">${st.join(' · ')}</div></div>`});
 
@@ -1332,7 +1433,7 @@ function printBlocks(t){
   const rb=K.robocizna.filter(r=>valRobocizna(r)>0);
   if(rb.length) B.push({ type:'tab', title:`${++nr} · Robocizna naprawcza`,
     cols:[{t:'Lp',w:'5%',cls:'c'},{t:'Opis operacji',w:'45%'},{t:'Kategoria',w:'11%',cls:'c'},{t:'Rodzaj',w:'9%',cls:'c'},
-          {t:'Czas (rbg)',w:'10%',cls:'n'},{t:'Stawka (zł)',w:'10%',cls:'n'},{t:'Wartość',w:'10%',cls:'n'}],
+          {t:'Czas (rbg)',w:'10%',cls:'n'},{t:'Stawka netto (zł)',w:'10%',cls:'n'},{t:'Wartość',w:'10%',cls:'n'}],
     rows:rb.map((r,i)=>[{v:i+1,cls:'c'},{v:pE(r.opis)},{v:pE(r.kategoria),cls:'c'},{v:pE(r.rodzaj),cls:'c'},
           {v:fmtPl(r.czasRbg),cls:'n'},{v:fmtPl(stawkaFor(r.kategoria)),cls:'n'},{v:zl(valRobocizna(r)),cls:'n'}]),
     footLabel:'Razem robocizna naprawcza', footVal:zl(t.sumRob) });
@@ -1364,6 +1465,8 @@ function printBlocks(t){
     row(`Normalia (${fmtPl(K.stawki.normalia)}% wartości części)`,zl(t.normalia)),
     t.sumMatDod?row('Materiały dodatkowe',zl(t.sumMatDod)):'',
     row('Razem netto',zl(t.razemNetto),'rule'),
+    t.opustKw?row(`Opust od całości (${fmtPct(t.opust)})`,ptMinus(-t.opustKw)):'',
+    t.opustKw?row('Netto po opuście',zl(t.nettoPoOpuscie),'rule'):'',
     row(`VAT (${fmtPl(K.stawki.vat)}%)`,zl(t.vatKw)),
     row('Razem brutto',zl(t.razemBrutto),'rule'),
     t.ubytek?row('+ Merkantylny ubytek wartości',zl(t.ubytek)):'',
@@ -1378,9 +1481,33 @@ function printBlocks(t){
   B.push({html:`<div class="p-sign">
     <div><b>${pE(K.podpis1||'')||'&nbsp;'}</b>Podpis sporządzającego</div>
     <div><b>${pE(K.podpis2||'')||'&nbsp;'}</b>Data i podpis zleceniodawcy</div></div>`});
+
+  const leg=legendaHtml(cz,rb);
+  if(leg) B.push({html:leg});
   return B;
 }
 function ptMinus(v){ return '−'+zl(v); }
+
+/* Legenda skrótów pod wydrukiem — tylko skróty, które faktycznie wystąpiły w drukowanych pozycjach,
+   plus stałe (rbg, netto, minus przy rabacie). Słownik LEGENDA to jedno źródło znaczeń. */
+const LEGENDA={
+  czesci:{ tytul:'Rodzaj części', O:'część oryginalna', Q:'część o wysokiej jakości', P:'zamiennik', Z:'zamiennik o niskiej jakości' },
+  kategoria:{ tytul:'Kategoria robocizny', BL:'blacharska', MECH:'mechaniczna', EL:'elektryczna', 'DEM-MONT':'demontaż i montaż' },
+  rodzaj:{ tytul:'Rodzaj robocizny', W:'wymiana', N:'naprawa', 'Wym/Zam':'demontaż i montaż' }
+};
+function legendaHtml(cz,rb){
+  const grupa=(slownik,uzyte)=>{
+    const kody=Object.keys(slownik).filter(k=>k!=='tytul' && uzyte.has(k));
+    return kody.length?`<div><h4>${slownik.tytul}</h4>${kody.map(k=>`<p><b>${pE(k)}</b> — ${slownik[k]}</p>`).join('')}</div>`:'';
+  };
+  const g=[ grupa(LEGENDA.czesci,new Set(cz.map(r=>r.rodzaj))),
+            grupa(LEGENDA.kategoria,new Set(rb.map(r=>r.kategoria))),
+            grupa(LEGENDA.rodzaj,new Set(rb.map(r=>r.rodzaj))) ];
+  const stale=[ ['rbg','roboczogodzina'], ['netto','kwota bez podatku VAT'],
+                ['−','przy rabacie i opuście oznacza obniżkę'] ];
+  g.push(`<div><h4>Pozostałe</h4>${stale.map(([k,v])=>`<p><b>${k}</b> — ${v}</p>`).join('')}</div>`);
+  return `<div class="p-legenda"><h3>Legenda skrótów</h3><div class="p-leg-grid">${g.join('')}</div></div>`;
+}
 
 /* Podział na strony liczymy sami — Chrome nie wspiera pól marginesowych @page,
    więc counter(page) nie istnieje, a numer strony ma być w nagłówku. */
@@ -1452,6 +1579,7 @@ function exportXlsx(){
     rows.push(['Warsztat',K.warsztat.nazwa,'NIP',nipFmt(K.warsztat.nip),'Adres',K.warsztat.adres]);
   rows.push(['Ubezpieczyciel',K.meta.ubez,'Nr szkody',K.meta.szkoda,'Nr polisy',K.meta.polisa]);
   rows.push(['Obiekt',`${K.obiekt.typ} ${K.obiekt.marka} ${K.obiekt.model}`,'VIN',K.obiekt.vin,'Nr rej',K.obiekt.rej]);
+  rows.push(['Stawka rbg blacharska (zł netto)',K.stawki.bl,'mechaniczna (zł netto)',K.stawki.mech,'lakiernicza (zł netto)',K.stawki.lak]);
   rows.push([]);
   rows.push(['CZĘŚCI']);
   rows.push(['Lp','Nr katalogowy','Nazwa','Ilość','Cena netto','Rodzaj','Rabat %','Potrąc. %','Wartość netto']);
@@ -1459,7 +1587,7 @@ function exportXlsx(){
   rows.push(['','','','','','','','Razem',t.sumCz]);
   rows.push([]);
   rows.push(['ROBOCIZNA NAPRAWCZA']);
-  rows.push(['Lp','Opis','Kategoria','Rodzaj','Czas (rbg)','Stawka','Wartość']);
+  rows.push(['Lp','Opis','Kategoria','Rodzaj','Czas (rbg)','Stawka netto (zł)','Wartość']);
   K.robocizna.forEach((r,i)=>rows.push([i+1,r.opis,r.kategoria,r.rodzaj,num(r.czasRbg),stawkaFor(r.kategoria),valRobocizna(r)]));
   rows.push(['','','','','','Razem',t.sumRob]);
   rows.push([]);
@@ -1479,6 +1607,7 @@ function exportXlsx(){
   rows.push([`Normalia (${K.stawki.normalia}% z części)`,t.normalia]);
   rows.push(['Materiały dodatkowe (pozycje ręczne)',t.sumMatDod]);
   rows.push(['RAZEM NETTO',t.razemNetto]);
+  if(t.opustKw){ rows.push([`Opust od całości (${t.opust}%)`,t.opustKw]); rows.push(['NETTO PO OPUŚCIE',t.nettoPoOpuscie]); }
   rows.push([`VAT (${K.stawki.vat}%)`,t.vatKw]);
   rows.push(['RAZEM BRUTTO',t.razemBrutto]);
   rows.push(['+ Merkantylny ubytek',t.ubytek]);
@@ -1494,8 +1623,10 @@ function exportXlsx(){
 /* ================= Reset ================= */
 function resetAll(){
   if(!confirm('Rozpocząć nowy kosztorys? Bieżące dane zostaną wyczyszczone.')) return;
-  K=blankState(); idc=1; writeDomFromState(); recalc(); persist();
-  toast('Nowy kosztorys');
+  K=blankState(); idc=1; writeDomFromState();
+  nadajNumer(false);   // gdy numeracja automatyczna jest włączona
+  recalc(); persist();
+  toast(K.meta.nr?'Nowy kosztorys nr '+K.meta.nr:'Nowy kosztorys');
 }
 
 /* ================= Supabase: login OTP ================= */
@@ -1602,7 +1733,7 @@ function pickPart(id,el){
   }
   // część (nazwa + cena) → Części; katId łączy wiersz z pozycją katalogu (podświetlenie w pickerze)
   K.czesci.push({ id:uid(), katId:p.id, nrKat:'', nazwa:p.name, ilosc:1, cenaNetto:p.priceNet, rodzaj:'O',
-    rabat:num(K.stawki.rabat), potracenie:num(K.stawki.amort) });
+    rabat:rabatNorm(K.stawki.rabat), potracenie:procNorm(K.stawki.amort) });
   // ta sama nazwa → Robocizna naprawcza, rodzaj W (wymiana), czas pusty do uzupełnienia
   K.robocizna.push({ id:uid(), opis:p.name, kategoria:'BL', rodzaj:'W', czasRbg:'' });
   recalc(); persist();
@@ -1744,7 +1875,7 @@ async function init(){
   applyTheme(localStorage.getItem(THEME_KEY)||'light');   // domyślnie jasny — jak katalog
   loadPersist();
   applyKolumny(); initColResize();
-  writeDomFromState();
+  writeDomFromState(); writeNumUi();
   recalc();
   window.name='kosztorys';   // odpowiedź z LakierSystem (window.open(…,'kosztorys')) wraca do tej karty
   importLakierFromHash();
