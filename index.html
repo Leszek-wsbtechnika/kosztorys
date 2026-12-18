@@ -414,6 +414,7 @@ tr.zero td.val{color:var(--muted)}
 .printdoc .p-tab tr{break-inside:avoid}
 .printdoc .p-tab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .printdoc .p-tab td.c,.printdoc .p-tab th.c{text-align:center}
+.printdoc .p-tab td.c{white-space:nowrap}   /* kody (Wym/Zam, DEM-MONT) nie mogą się łamać */
 .printdoc .p-tab tfoot td{border-top:.8pt solid #000;border-bottom:none;font-weight:700;padding-top:1.6mm}
 .printdoc .p-cont{font-size:6.5pt;text-transform:uppercase;letter-spacing:.06em;color:#555;
   font-family:var(--sans);margin-bottom:1mm}
@@ -1432,7 +1433,7 @@ function printBlocks(t){
 
   const rb=K.robocizna.filter(r=>valRobocizna(r)>0);
   if(rb.length) B.push({ type:'tab', title:`${++nr} · Robocizna naprawcza`,
-    cols:[{t:'Lp',w:'5%',cls:'c'},{t:'Opis operacji',w:'45%'},{t:'Kategoria',w:'11%',cls:'c'},{t:'Rodzaj',w:'9%',cls:'c'},
+    cols:[{t:'Lp',w:'5%',cls:'c'},{t:'Opis operacji',w:'42%'},{t:'Kategoria',w:'11%',cls:'c'},{t:'Rodzaj',w:'12%',cls:'c'},
           {t:'Czas (rbg)',w:'10%',cls:'n'},{t:'Stawka netto (zł)',w:'10%',cls:'n'},{t:'Wartość',w:'10%',cls:'n'}],
     rows:rb.map((r,i)=>[{v:i+1,cls:'c'},{v:pE(r.opis)},{v:pE(r.kategoria),cls:'c'},{v:pE(r.rodzaj),cls:'c'},
           {v:fmtPl(r.czasRbg),cls:'n'},{v:fmtPl(stawkaFor(r.kategoria)),cls:'n'},{v:zl(valRobocizna(r)),cls:'n'}]),
