@@ -1479,12 +1479,11 @@ function printBlocks(t){
   if(String(K.uwagi||'').trim())
     B.push({html:`<div class="p-sec"><h3>${++nr} · Uwagi</h3><div class="p-uwagi">${pE(K.uwagi)}</div></div>`});
 
+  // podpisy + legenda to jeden nierozdzielny blok: legenda nie zostaje sama na kartce,
+  // a keepPrev ciągnie za nimi podsumowanie/uwagi, więc podpisy też nie zaczynają strony same
   B.push({keepPrev:true, html:`<div class="p-sign">
     <div><b>${pE(K.podpis1||'')||'&nbsp;'}</b>Podpis sporządzającego</div>
-    <div><b>${pE(K.podpis2||'')||'&nbsp;'}</b>Data i podpis zleceniodawcy</div></div>`});
-
-  const leg=legendaHtml(cz,rb);
-  if(leg) B.push({html:leg});
+    <div><b>${pE(K.podpis2||'')||'&nbsp;'}</b>Data i podpis zleceniodawcy</div></div>${legendaHtml(cz,rb)}`});
   return B;
 }
 function ptMinus(v){ return '−'+zl(v); }
