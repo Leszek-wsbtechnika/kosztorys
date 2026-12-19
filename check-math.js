@@ -143,6 +143,15 @@ ok('opust: netto po opuście, VAT i brutto od kwoty po opuście',
 ok('opust: kwota końcowa = brutto + ubytek − udział', wo.koncowa === 2911.97, wo);
 $('s-opust').value = '0';
 
+// podsumowanie rbg × stawka: naprawcza BL / mechaniczna (EL), lakiernicza; kwoty = sumy bloków
+const rb = ctx.__recalc().rbg;
+ok('rbg: blacharska 4,5 × 120 = 540', rb.bl.h === 4.5 && rb.bl.st === 120 && rb.bl.kw === 540, rb.bl);
+ok('rbg: mechaniczna 1,25 × 110 = 137,5 (EL)', rb.mech.h === 1.25 && rb.mech.st === 110 && rb.mech.kw === 137.5, rb.mech);
+ok('rbg: lakiernicza 5 × 130 = 650 (= lakRob)', rb.lak.h === 5 && rb.lak.kw === 650, rb.lak);
+const et = ctx.rbgEtykiety(rb);
+ok('rbg: dwie grupy naprawcze → dwa pod-wiersze, suma rbg w etykiecie',
+  et.napSub.length === 2 && et.nap.includes('5,75 rbg'), et);
+
 // rabat w Stawkach nadpisuje wszystkie wiersze części
 $('s-rabat').value = '20';
 ctx.onDomyslnaCzesci('rabat', true);

@@ -285,6 +285,8 @@ tr.zero td.val{color:var(--muted)}
 .sumrow.final .lbl{color:var(--text);font-weight:600}
 .sumrow.final .amt{font-family:var(--display);font-weight:600;letter-spacing:-.015em;color:var(--text);font-size:1.5rem}
 .sumrow.corr .amt{color:var(--danger)}
+.sumrow.sub{padding:6px 14px 6px 30px}
+.sumrow.sub .lbl,.sumrow.sub .amt{font-size:.8125rem;font-weight:400;color:var(--muted)}
 .sumrow.corr.add .amt{color:var(--accent)}
 .basis{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
 .basis label{white-space:nowrap}
@@ -426,6 +428,8 @@ tr.zero td.val{color:var(--muted)}
 .printdoc .p-sum{width:96mm;margin-left:auto;border-collapse:collapse;font-size:8.5pt}
 .printdoc .p-sum td{padding:1.2mm 0;border-bottom:.4pt solid #ccc}
 .printdoc .p-sum td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:6mm}
+.printdoc .p-sum tr.sub td{font-size:7.5pt;color:#444;padding:.6mm 0}
+.printdoc .p-sum tr.sub td:first-child{padding-left:4mm}
 .printdoc .p-sum tr.rule td{border-top:.8pt solid #000;font-weight:700;font-size:9.5pt}
 .printdoc .p-sum tr.final td{border-top:1.2pt solid #000;border-bottom:1.2pt solid #000;
   font-weight:700;font-size:11pt;padding:2mm 0}
@@ -1290,6 +1294,32 @@ function valLakier(r){
   return { robocizna, mat, total:round2(robocizna+mat) };
 }
 
+// Podsumowanie „ilość rbg × stawka”: naprawcza w podziale na stawkę blacharską i mechaniczną
+// (jak stawkaFor), lakiernicza osobno. Kwota to suma wartości wierszy, nie round2(Σrbg×stawka),
+// żeby zgadzała się co do grosza z sumami bloków.
+function rbgRozbicie(){
+  const g=(rows,val,st)=>({ h:round2(rows.reduce((a,r)=>a+num(r.czasRbg),0)),
+    kw:round2(rows.reduce((a,r)=>a+val(r),0)), st:num(st) });
+  return {
+    bl:  g(K.robocizna.filter(r=>r.kategoria==='BL'), valRobocizna, K.stawki.bl),
+    mech:g(K.robocizna.filter(r=>r.kategoria!=='BL'), valRobocizna, K.stawki.mech),
+    lak: g(K.lakier, r=>valLakier(r).robocizna, K.stawki.lak)
+  };
+}
+function rbgTxt(x){ return `${fmtPl(x.h)} rbg × ${zl(x.st)}`; }
+// Etykiety wierszy robocizny w podsumowaniu (ekran i wydruk): jedna grupa naprawcza → w etykiecie,
+// dwie → suma rbg w etykiecie + osobne pod-wiersze blacharska/mechaniczna.
+function rbgEtykiety(rb){
+  const nap=[['blacharska',rb.bl],['mechaniczna',rb.mech]].filter(([,x])=>x.h>0);
+  const hNap=round2(rb.bl.h+rb.mech.h);
+  return {
+    nap: nap.length===1 ? `Robocizna naprawcza (${nap[0][0]}: ${rbgTxt(nap[0][1])})`
+       : nap.length ? `Robocizna naprawcza (${fmtPl(hNap)} rbg)` : 'Robocizna naprawcza',
+    napSub: nap.length>1 ? nap.map(([n,x])=>({lbl:`${n}: ${rbgTxt(x)}`, kw:x.kw})) : [],
+    lak: rb.lak.h>0 ? `Lakierowanie — robocizna (${rbgTxt(rb.lak)})` : 'Lakierowanie — robocizna'
+  };
+}
+
 // recalc() = pełna przebudowa wierszy + przeliczenie. Używać przy dodaj/usuń/wczytaj.
 function recalc(){ renderCzesci(); renderRobocizna(); renderLakier(); renderMatDod(); return refreshTotals(); }
 
@@ -1336,10 +1366,12 @@ function refreshTotals(){
   $('st-lakier').textContent=zl(sumLak);
   $('st-matdod').textContent=zl(sumMatDod);
 
+  const rbg=rbgRozbicie(), et=rbgEtykiety(rbg);
   $('sumbox').innerHTML=`
     <div class="sumrow"><span class="lbl">Części (po rabatach/potrąceniach)</span><span class="amt">${zl(sumCz)}</span></div>
-    <div class="sumrow"><span class="lbl">Robocizna naprawcza</span><span class="amt">${zl(sumRob)}</span></div>
-    <div class="sumrow"><span class="lbl">Lakierowanie — robocizna</span><span class="amt">${zl(lakRob)}</span></div>
+    <div class="sumrow"><span class="lbl">${et.nap}</span><span class="amt">${zl(sumRob)}</span></div>
+    ${et.napSub.map(x=>`<div class="sumrow sub"><span class="lbl">${x.lbl}</span><span class="amt">${zl(x.kw)}</span></div>`).join('')}
+    <div class="sumrow"><span class="lbl">${et.lak}</span><span class="amt">${zl(lakRob)}</span></div>
     <div class="sumrow"><span class="lbl">Lakierowanie — materiał (${wsk}% z robocizny lakierniczej)</span><span class="amt">${zl(lakMat)}</span></div>
     <div class="sumrow"><span class="lbl">Normalia (${fmtPl(K.stawki.normalia)}% z części)</span><span class="amt">${zl(normalia)}</span></div>
     <div class="sumrow"><span class="lbl">Materiały dodatkowe (pozycje ręczne)</span><span class="amt">${zl(sumMatDod)}</span></div>
@@ -1357,7 +1389,7 @@ function refreshTotals(){
     <div class="sumrow corr add"><span class="lbl">+ Merkantylny ubytek wartości</span><span class="amt">${zl(ubytek)}</span></div>
     <div class="sumrow corr"><span class="lbl">− Udział własny</span><span class="amt">−${zl(udzial)}</span></div>
     <div class="sumrow final"><span class="lbl">Kwota końcowa (${K.podstawa})</span><span class="amt">${zl(koncowa)}</span></div>`;
-  return { sumCz,sumRob,lakRob,lakMat,sumLak,normalia,sumMatDod,razemNetto,opust,opustKw,nettoPoOpuscie,vatKw,razemBrutto,ubytek,udzial,koncowa };
+  return { rbg,sumCz,sumRob,lakRob,lakMat,sumLak,normalia,sumMatDod,razemNetto,opust,opustKw,nettoPoOpuscie,vatKw,razemBrutto,ubytek,udzial,koncowa };
 }
 function opt2(arr,sel){ return arr.map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v.charAt(0).toUpperCase()+v.slice(1)}</option>`).join(''); }
 
@@ -1688,10 +1720,12 @@ function printBlocks(t){
     footLabel:'Razem materiały dodatkowe', footVal:zl(t.sumMatDod) });
 
   const row=(l,v,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="n">${v}</td></tr>`;
+  const et=rbgEtykiety(t.rbg);
   const sum=[
     row('Części (po rabatach i potrąceniach)',zl(t.sumCz)),
-    row('Robocizna naprawcza',zl(t.sumRob)),
-    row('Lakierowanie — robocizna',zl(t.lakRob)),
+    row(et.nap,zl(t.sumRob)),
+    ...et.napSub.map(x=>row(x.lbl,zl(x.kw),'sub')),
+    row(et.lak,zl(t.lakRob)),
     row(`Lakierowanie — materiał (${fmtPl(K.stawki.matlak)}% robocizny lakierniczej)`,zl(t.lakMat)),
     row(`Normalia (${fmtPl(K.stawki.normalia)}% wartości części)`,zl(t.normalia)),
     t.sumMatDod?row('Materiały dodatkowe',zl(t.sumMatDod)):'',
