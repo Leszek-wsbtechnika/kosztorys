@@ -351,7 +351,7 @@ tr.zero td.val{color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 
 /* ===== Responsywność ===== */
-@media(max-width:1180px){
+@media(max-width:1279px){   /* akcje w jednym wierszu z marką mieszczą się dopiero przy pełnych 1280px kontenera */
   .top-in{grid-template-columns:auto 1fr auto;grid-template-areas:"marka nav ikony" "akcje akcje akcje"}
   .akcje{justify-content:flex-start}
 }
@@ -1870,10 +1870,15 @@ function exportXlsx(){
   rows.push(['Lp','Opis','Kwota netto']);
   K.matdod.forEach((r,i)=>rows.push([i+1,r.opis,num(r.kwota)]));
   rows.push([]);
-  rows.push(['PODSUMOWANIE']);
+  rows.push(['PODSUMOWANIE','Kwota netto (zł)','Czas (rbg)','Stawka netto (zł/rbg)']);
   rows.push(['Części netto',t.sumCz]);
-  rows.push(['Robocizna naprawcza',t.sumRob]);
+  // rozbicie rbg × stawka jak na ekranie i wydruku (rbgRozbicie); w arkuszu zawsze, także dla jednej grupy
+  const rb=t.rbg;
+  rows.push(['Robocizna naprawcza',t.sumRob,round2(rb.bl.h+rb.mech.h)]);
+  [['blacharska',rb.bl],['mechaniczna',rb.mech]].forEach(([n,x])=>{ if(x.h>0) rows.push([`   w tym ${n}`,x.kw,x.h,x.st]); });
   rows.push(['Lakierowanie (robocizna+materiał)',t.sumLak]);
+  if(rb.lak.h>0) rows.push(['   w tym robocizna lakiernicza',t.lakRob,rb.lak.h,rb.lak.st]);
+  if(t.lakMat) rows.push([`   w tym materiał lakierniczy (${K.stawki.matlak}%)`,t.lakMat]);
   rows.push([`Normalia (${K.stawki.normalia}% z części)`,t.normalia]);
   rows.push(['Materiały dodatkowe (pozycje ręczne)',t.sumMatDod]);
   rows.push(['RAZEM NETTO',t.razemNetto]);
@@ -1926,7 +1931,7 @@ async function verifyOtpCode(){
 }
 async function onConnected(){
   _connected=true;
-  $('conn').classList.add('on'); $('conn-txt').textContent='Połączono z katalogiem';
+  $('conn').classList.add('on'); $('conn-txt').textContent='Połączono'; $('conn').title='Połączono z katalogiem';
   $('btn-connect').textContent='Dodaj z katalogu';
   await loadCatalog();
   openPicker();
