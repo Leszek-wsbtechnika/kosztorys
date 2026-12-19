@@ -46,7 +46,7 @@ const ctx = {
 ctx.globalThis = ctx;
 vm.createContext(ctx);
 // `let K` / `function recalc` żyją w zasięgu skryptu, nie na globalThis — wystawiamy je jawnie
-vm.runInContext(m[1] + '\n;globalThis.__K=K;globalThis.__recalc=recalc;', ctx);
+vm.runInContext(m[1] + '\n;globalThis.__K=K;globalThis.__recalc=recalc;globalThis.__setK=v=>{K=v;};', ctx);
 
 const K = ctx.__K, $ = id => ctx.document.getElementById(id);
 
@@ -157,5 +157,39 @@ ctx.nadajNumer(false);
 ok('numeracja: nadanie zwiększa licznik', $('m-nr').value === `K/7/${new Date().getFullYear()}` && ctx.loadNum().n === 8);
 ctx.localStorage.setItem('kosztorys_numeracja', JSON.stringify({ auto:true, wzor:'{n}/{rr}', n:40, rok:2001 }));
 ok('numeracja: nowy rok → od 1', ctx.loadNum().n === 1 && ctx.numFormat(ctx.loadNum()) === `1/${String(new Date().getFullYear()).slice(2)}`);
+
+// --- Ustawienia: wstępne dane nowego kosztorysu (kosztorys_ustawienia + kosztorys_warsztat) ---
+const fab = ctx.blankState();
+ok('ustawienia: brak klucza = wartości fabryczne', fab.stawki.bl === 120 && fab.stawki.vat === 23 && fab.podstawa === 'brutto'
+  && fab.meta.sporz === '' && fab.podpis1 === '' && fab.warsztat.nazwa === '', fab);
+ctx.localStorage.setItem('kosztorys_ustawienia', JSON.stringify({ sporz:'Jan Kowalski', sporzTyp:'Warsztat', podpis:'', podstawa:'netto',
+  uwagi:'Formułka', stawki:{ bl:150, mech:-5, lak:'140', matlak:250, normalia:3, vat:23 } }));
+ctx.localStorage.setItem('kosztorys_warsztat', JSON.stringify({ nazwa:'Auto-Serwis', adres:'Polna 1', nip:'5260250995' }));
+const us = ctx.blankState();
+ok('ustawienia: stawki z Ustawień, błędne (mech −5, matlak 250) → fabryczne',
+  us.stawki.bl === 150 && us.stawki.lak === 140 && us.stawki.normalia === 3 && us.stawki.mech === 120 && us.stawki.matlak === 40
+  && us.stawki.rabat === 0 && us.stawki.udzial === 0, us.stawki);
+ok('ustawienia: sporządzający, rodzaj, uwagi, podstawa', us.meta.sporz === 'Jan Kowalski' && us.meta.sporzTyp === 'Warsztat'
+  && us.uwagi === 'Formułka' && us.podstawa === 'netto', us);
+ok('ustawienia: pusty podpis = imię i nazwisko', us.podpis1 === 'Jan Kowalski', us.podpis1);
+ok('ustawienia: warsztat przy rodzaju Warsztat', us.warsztat.nazwa === 'Auto-Serwis' && us.warsztat.nip === '5260250995', us.warsztat);
+ctx.localStorage.setItem('kosztorys_ustawienia', JSON.stringify({ sporzTyp:'Rzeczoznawca', stawki:{ bl:150 } }));
+ok('ustawienia: rzeczoznawca nie dostaje warsztatu', ctx.blankState().warsztat.nazwa === '');
+
+// zapisane stawki zmieniają sumy NOWEGO kosztorysu (ten sam recalc co ekran/XLSX/wydruk)
+const NK = ctx.blankState();
+NK.robocizna = [ { id:1, opis:'Prostowanie', kategoria:'BL', rodzaj:'N', czasRbg:2 } ];
+ctx.__setK(NK); ctx.writeDomFromState();
+const wn = ctx.__recalc();
+ok('ustawienia: nowy kosztorys liczy robociznę stawką z Ustawień (2 × 150)', wn.sumRob === 300, wn.sumRob);
+
+// import pliku ustawień: walidacja i rozpoznanie pliku
+ok('import: plik kosztorysu odrzucony', !!ctx.ustImportDane({ meta:{}, stawki:{} }).err);
+const rok = new Date().getFullYear();
+const imp = ctx.ustImportDane({ v:1, src:'kosztorys-ustawienia', ustawienia:{ sporz:'Anna', podstawa:'cokolwiek', stawki:{ vat:'abc', bl:99 } },
+  warsztat:{ nazwa:'W', adres:'A', nip:'526-025-09-95' }, numeracja:{ auto:true, wzor:'X/{n}', n:12, rok:rok-1 } });
+ok('import: dobre pola wchodzą, błędne pominięte', imp.u.sporz === 'Anna' && imp.u.stawki.bl === 99
+  && imp.bad.includes('podstawa') && imp.bad.includes('vat'), imp);
+ok('import: NIP same cyfry, licznik z innego roku → 1', imp.w.nip === '5260250995' && imp.c.n === 1 && imp.c.auto === true && imp.c.wzor === 'X/{n}', imp);
 
 if (fail) { console.error(`\n✗ ${fail} błędów`); process.exit(1); }

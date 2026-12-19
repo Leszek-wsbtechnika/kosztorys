@@ -65,7 +65,7 @@ DOM↔stan: `readMetaFromDom`/`readStawkiFromDom` (DOM→K), `writeDomFromState`
 
 - **VIN**: `maxlength=17`, `vinInput()` wielkie litery (z zachowaniem pozycji kursora) i przycięcie do 17 znaków. Krótszy numer **nie jest błędem** — maszyny mają krótsze numery fabryczne — więc `vinCheck()` (na `blur`) pokazuje pytanie w `#vin-warn`, a `vinAccept()` zapisuje potwierdzenie w `K.obiekt.vinKrotki`. Każda edycja numeru kasuje flagę i pytanie wraca.
 - **NIP warsztatu**: w stanie trzymany jako **same cyfry** (`nipDigits`), w polu i na wydruku z myślnikami (`nipFmt`). `nipCheck()` na `blur` sprawdza długość 10 i sumę kontrolną (wagi `6,5,7,2,3,4,5,6,7`, modulo 11, reszta 10 = numer nieprawidłowy) — ostrzeżenie w `#nip-warn` jest **nieblokujące**, jak przy VIN-ie. W XLSX idzie z myślnikami dla czytelności — SheetJS i tak zapisuje oba warianty jako tekst (`t:"s"`, sprawdzone przez `aoa_to_sheet`), więc nie chodzi o typ komórki. Wiersz warsztatu w arkuszu pojawia się **tylko** przy `sporzTyp==='Warsztat'`.
-- **Warsztat**: `K.meta.sporzTyp` (`Rzeczoznawca`/`Warsztat`) steruje widocznością bloku `#warsztat-box` (`onSporzTyp`). Dane siedzą w `K.warsztat` (część kosztorysu), a `saveWarsztat()`/`forgetWarsztat()` trzymają kopię pod **osobnym** kluczem localStorage `kosztorys_warsztat` — niezależnym od kosztorysu, więc przeżywa reset i wskakuje sama przy przełączeniu na „Warsztat" z pustymi polami.
+- **Warsztat**: `K.meta.sporzTyp` (`Rzeczoznawca`/`Warsztat`) steruje widocznością bloku `#warsztat-box` (`onSporzTyp`). Dane siedzą w `K.warsztat` (część kosztorysu), a zapamiętana kopia — pod **osobnym** kluczem localStorage `kosztorys_warsztat`, ustawiana w oknie Ustawienia (sekcja niżej). Przeżywa reset, wchodzi do nowego kosztorysu o rodzaju „Warsztat” i wskakuje sama przy przełączeniu na „Warsztat" z pustymi polami. `nipCheck(inId,warnId)`/`nipWarn(…,warnId)` mają domyślnie pole kosztorysu, okno Ustawień podaje własne (`u-w-nip`/`u-nip-warn`).
 
 ### Tabele na ekranie: zawijanie i regulowane kolumny
 
@@ -96,9 +96,22 @@ DOM↔stan: `readMetaFromDom`/`readStawkiFromDom` (DOM→K), `writeDomFromState`
 
 **Rabat i potrącenie w Stawkach ustawiają WSZYSTKIE wiersze części** (`onDomyslnaCzesci(pole,koniec)`, decyzja z 12.2026 — wcześniej działały tylko dla nowych wierszy i użytkownik odbierał to jako błąd). `oninput` zmienia dane i woła `refreshTotals()` (fokus zostaje w polu stawki), `onchange` poprawia wpis w polu i woła `recalc()`, żeby inputy w wierszach pokazały nową wartość. Wartość nadal jest per-pozycja (można ją potem zmienić w wierszu) i nowe wiersze prefillują się z `K.stawki` → brak podwójnego liczenia. Pozostałe stawki (rbg, VAT, normalia, matlak) działają globalnie jak dotąd.
 
+### Ustawienia (wstępne dane powtarzalne)
+
+Przycisk „Ustawienia” w `.akcje` → modal `#ov-ustawienia` (`openUst`). Plan i uzasadnienie: `PLAN.md`, sekcja „Ustawienia”.
+
+- Trzy klucze localStorage, wszystkie **poza `K`**: `kosztorys_ustawienia` (`sporz`, `sporzTyp`, `podpis`, `podstawa`, `uwagi`, `stawki` = bl/mech/lak/matlak/normalia/vat), `kosztorys_warsztat`, `kosztorys_numeracja`. Rabat, potrącenie, opust, ubytek i udział własny są per szkoda — **nie** należą do Ustawień.
+- `blankState()` czyta Ustawienia (`loadUst()`; `factoryUst()` = wartości fabryczne gdy brak klucza). Dlatego `UST_KEY` i `WARSZTAT_KEY` są zadeklarowane **przed** `let K = blankState()` — przeniesione niżej dałyby TDZ przy starcie. Pusty podpis = imię i nazwisko; warsztat wchodzi tylko przy rodzaju „Warsztat”.
+- Skutek uboczny, zaakceptowany przez użytkownika: stare zapisy bez jakiejś stawki dopełniają ją z Ustawień (merge z `blankState()` w `loadPersist`/`importJsonFile`).
+- `cleanUst(o,bad,base)` waliduje pole po polu (stawki ≥0, procenty ≤100, `podstawa`/`sporzTyp` z listy); błędne pole → do `bad`, w wyniku wartość z `base`.
+- Pola okna **nie mają handlerów zmieniających `K`** — wszystko robi `ustZapisz()` (onclick, więc `recalc()` wolno). Zapis: trzy klucze → bieżący kosztorys dostaje tylko **puste** pola (sporządzający razem z rodzajem, podpis, uwagi, warsztat przy rodzaju „Warsztat”) → stawki i podstawa tylko po `confirm` → numer, gdy `auto` i pole Nr puste. `openUst`/`ustZBiezacego`/`ustZapisz` zaczynają od `readMetaFromDom()+readStawkiFromDom()`.
+- „Weź z bieżącego kosztorysu” i „Przywróć wartości fabryczne” tylko wypełniają formularz. Fabryczne nie ruszają warsztatu ani numeracji (wyzerowany licznik = powtórzone numery).
+- Eksport/import: `{v:1, src:'kosztorys-ustawienia', ustawienia, warsztat, numeracja}`; `ustImportDane()` (czysta, testowana) wypełnia formularz bez zapisu, licznik z innego roku → 1. `importJsonFile` odrzuca plik ustawień, bo `Object.assign(blankState(),o)` wyczyściłby kosztorys.
+- Nagłówek: 8 przycisków w `.akcje` mieści się w jednym wierszu przy `gap:6px` i kolumnowym `gap:16px` w `.top-in` (max-width 1280px) — kolejny przycisk w pasku zawinie wiersz.
+
 ### Numeracja automatyczna
 
-Przełącznik „numeruj automatycznie” pod polem Nr + `#numer-box` (wzór, następny numer, podgląd, „Nadaj numer teraz”). Stan pod **osobnym** kluczem `kosztorys_numeracja` = `{auto, wzor, n, rok}` (poza `K`, jak `kosztorys_warsztat`). Tokeny wzoru: `{n}`, `{rrrr}`, `{rr}`. `loadNum()` zeruje licznik, gdy `rok` ≠ bieżący rok systemowy. Numer nadaje `resetAll()` (gdy `auto`) oraz włączenie przełącznika przy pustym polu; ręczna edycja `m-nr` nie rusza licznika. Licznik jest per przeglądarka — duplikaty między urządzeniami to zaakceptowane ograniczenie (do czasu tabeli `kosztorysy` w Supabase).
+Konfiguracja (przełącznik „numeruj automatycznie”, wzór, następny numer, podgląd) siedzi w oknie Ustawienia; pod polem Nr został tylko przycisk „Nadaj numer teraz” (`nadajNumer(true)`). Stan pod **osobnym** kluczem `kosztorys_numeracja` = `{auto, wzor, n, rok}` (poza `K`, jak `kosztorys_warsztat`). Tokeny wzoru: `{n}`, `{rrrr}`, `{rr}`. `loadNum()` zeruje licznik, gdy `rok` ≠ bieżący rok systemowy. Numer nadaje `resetAll()` (gdy `auto`) oraz zapis Ustawień z włączonym `auto` przy pustym polu; ręczna edycja `m-nr` nie rusza licznika. Licznik jest per przeglądarka — duplikaty między urządzeniami to zaakceptowane ograniczenie (do czasu tabeli `kosztorysy` w Supabase).
 
 ### Legenda skrótów na wydruku
 

@@ -92,10 +92,10 @@ a{color:var(--primary);text-underline-offset:3px}
 /* ===== Nagłówek narzędzia (kierunek B): marka + menu „Narzędzia” + akcje aplikacji + motyw ===== */
 .top{position:sticky;top:0;z-index:300;background:var(--bg);border-bottom:1px solid var(--border)}
 .top-in{max-width:1280px;margin:0 auto;padding:10px 24px;display:grid;
-  grid-template-columns:auto auto 1fr auto;grid-template-areas:"marka nav akcje ikony";align-items:center;gap:8px 20px}
+  grid-template-columns:auto auto 1fr auto;grid-template-areas:"marka nav akcje ikony";align-items:center;gap:8px 16px}
 .top .ks-marka{grid-area:marka}
 .top .nav{grid-area:nav}
-.top .akcje{grid-area:akcje}
+.top .akcje{grid-area:akcje;gap:6px}   /* 8 przycisków (z „Ustawienia”) mieści się w jednym wierszu dopiero przy 6px */
 .top .ikony{grid-area:ikony;display:flex;align-items:center;gap:4px}
 .nav-lista{display:flex;align-items:center;gap:24px;margin:0;padding:0;list-style:none}
 .nav-lista>li{position:relative}
@@ -234,13 +234,17 @@ tr.zero td.val{color:var(--muted)}
 /* blok warsztatu — pokazywany dopiero gdy sporządzającym jest warsztat */
 .warsztat-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
 .warsztat-box.on{display:grid}
-/* automatyczna numeracja — ustawienia widoczne dopiero po włączeniu przełącznika */
-.numer-box{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
-.numer-box.on{display:grid}
-.chk.chk-sm{font-size:.8125rem;color:var(--text2);padding:4px 0 0;gap:8px}
-.chk.chk-sm input{width:15px;height:15px}
+/* „Nadaj numer teraz” pod polem Nr — konfiguracja numeracji jest w oknie Ustawienia */
+.minibtn{align-self:flex-start;background:none;border:none;border-radius:6px;padding:4px 0 0;font-family:var(--sans);
+  font-size:.8125rem;font-weight:600;color:var(--primary);cursor:pointer}
+.minibtn:hover{text-decoration:underline}
 .num-podglad{padding:9px 0 6px;font-weight:600;color:var(--text)}
-.warsztat-act{display:flex;flex-direction:row;align-items:flex-end;gap:8px}
+/* okno Ustawienia: sekcje w jednej kolumnie */
+.ust-sek{padding:14px 0;border-top:1px solid var(--border)}
+.ust-sek:first-of-type{border-top:none;padding-top:4px}
+.ust-sek h4{font-family:var(--display);font-size:1rem;font-weight:600;color:var(--text);margin:0 0 10px}
+.ust-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.ust-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--border)}
 .rowmove{background:none;border:none;border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:1rem;line-height:1;
   padding:6px 7px;transition:color .15s,background .15s}
 .rowmove:hover{color:var(--blue-text);background:var(--blue-soft)}
@@ -472,6 +476,7 @@ tr.zero td.val{color:var(--muted)}
       <button class="tbtn" onclick="saveJson()">Zapisz</button>
       <button class="tbtn" onclick="exportXlsx()">XLSX</button>
       <button class="tbtn ok" onclick="doPrint()">Drukuj / PDF</button>
+      <button class="tbtn" onclick="openUst()" title="Wstępne dane każdego nowego kosztorysu: sporządzający, stawki, warsztat, numeracja">Ustawienia</button>
       <button class="tbtn" onclick="resetAll()" title="Nowy kosztorys (czyści formularz)">Nowy</button>
     </div>
     <div class="ikony">
@@ -494,7 +499,7 @@ tr.zero td.val{color:var(--muted)}
     <div class="doc-body">
       <div class="grid g4">
         <div class="fld"><label>Nr kosztorysu</label><input id="m-nr" oninput="touch()">
-          <label class="chk chk-sm no-print"><input type="checkbox" id="num-auto" onchange="onNumAuto()"> numeruj automatycznie</label></div>
+          <button type="button" class="minibtn no-print" onclick="nadajNumer(true)" title="Wpisz następny numer z licznika (wzór i licznik w Ustawieniach)">Nadaj numer teraz</button></div>
         <div class="fld"><label>Data</label><input type="date" id="m-data" oninput="touch()"></div>
         <div class="fld"><label>Sporządzający</label><input id="m-sporz" placeholder="imię i nazwisko" oninput="touch()"></div>
         <div class="fld"><label>Sporządzający — rodzaj</label>
@@ -506,26 +511,13 @@ tr.zero td.val{color:var(--muted)}
         <div class="fld"><label>Nr szkody</label><input id="m-szkoda" oninput="touch()"></div>
         <div class="fld"><label>Nr polisy</label><input id="m-polisa" oninput="touch()"></div>
       </div>
-      <!-- automatyczna numeracja: licznik w localStorage (kosztorys_numeracja), poza K -->
-      <div class="grid g3 numer-box no-print" id="numer-box">
-        <div class="fld"><label>Wzór numeru</label><input id="num-wzor" placeholder="K/{n}/{rrrr}" oninput="onNumCfg()">
-          <p class="hint">{n} — kolejny numer, {rrrr} — rok, {rr} — rok dwucyfrowo</p></div>
-        <div class="fld"><label>Następny numer</label><input type="number" min="1" step="1" id="num-n" oninput="onNumCfg()">
-          <p class="hint">licznik zaczyna od 1 w każdym nowym roku</p></div>
-        <div class="fld"><label>Podgląd</label><div class="hint num-podglad" id="num-podglad"></div>
-          <button class="tbtn" onclick="nadajNumer(true)" title="Wpisz następny numer do tego kosztorysu">Nadaj numer teraz</button></div>
-      </div>
-      <!-- widoczne tylko dla rodzaju „Warsztat"; dane można zapamiętać między kosztorysami -->
+      <!-- widoczne tylko dla rodzaju „Warsztat"; zapamiętany warsztat ustawia się w oknie Ustawienia -->
       <div class="grid g3 warsztat-box" id="warsztat-box">
         <div class="fld"><label>Nazwa warsztatu</label><input id="w-nazwa" oninput="touch()"></div>
         <div class="fld"><label>NIP warsztatu</label>
           <input id="w-nip" inputmode="numeric" placeholder="10 cyfr" oninput="nipInput(this)" onblur="nipCheck()">
           <div class="fld-warn no-print" id="nip-warn"></div></div>
         <div class="fld"><label>Adres warsztatu</label><input id="w-adres" placeholder="ulica, kod, miejscowość" oninput="touch()"></div>
-        <div class="fld warsztat-act no-print">
-          <button class="tbtn" onclick="saveWarsztat()" title="Zapisz dane warsztatu na tym urządzeniu">Zapamiętaj</button>
-          <button class="tbtn" onclick="forgetWarsztat()" title="Usuń zapamiętane dane warsztatu">Zapomnij</button>
-        </div>
       </div>
     </div>
   </div>
@@ -793,6 +785,91 @@ tr.zero td.val{color:var(--muted)}
   </div>
 </div>
 
+<!-- ===== Ustawienia: wstępne dane każdego nowego kosztorysu (localStorage, poza K) ===== -->
+<div class="overlay" id="ov-ustawienia">
+  <div class="modal" style="max-width:640px" role="dialog" aria-labelledby="ust-tytul">
+    <div class="modal-head"><h3 id="ust-tytul">Ustawienia</h3><button class="x" onclick="closeOverlay('ov-ustawienia')" aria-label="Zamknij">×</button></div>
+    <div class="modal-body">
+      <p class="hint" style="margin:0 0 10px">Te dane wpisują się same do każdego nowego kosztorysu. Zapis wypełnia też puste pola bieżącego kosztorysu; jego stawki zmienią się dopiero po potwierdzeniu.</p>
+      <div class="ust-bar">
+        <button type="button" class="tbtn" onclick="ustZBiezacego()">Weź z bieżącego kosztorysu</button>
+      </div>
+
+      <section class="ust-sek">
+        <h4>Sporządzający</h4>
+        <div class="grid g2">
+          <div class="fld"><label for="u-sporz">Imię i nazwisko</label><input id="u-sporz" maxlength="200"></div>
+          <div class="fld"><label for="u-sporz-typ">Rodzaj</label>
+            <select id="u-sporz-typ"><option>Rzeczoznawca</option><option>Warsztat</option></select></div>
+        </div>
+        <div class="fld" style="margin-top:12px"><label for="u-podpis">Podpis sporządzającego</label>
+          <input id="u-podpis" maxlength="200" placeholder="puste = imię i nazwisko">
+          <p class="hint">np. tytuł, funkcja i numer uprawnień</p></div>
+      </section>
+
+      <section class="ust-sek">
+        <h4>Warsztat</h4>
+        <p class="hint" style="margin:-4px 0 10px">Wpisuje się do kosztorysu o rodzaju „Warsztat”.</p>
+        <div class="grid g2">
+          <div class="fld"><label for="u-w-nazwa">Nazwa warsztatu</label><input id="u-w-nazwa" maxlength="300"></div>
+          <div class="fld"><label for="u-w-nip">NIP warsztatu</label>
+            <input id="u-w-nip" inputmode="numeric" placeholder="10 cyfr" oninput="ustNipInput(this)" onblur="nipCheck('u-w-nip','u-nip-warn')">
+            <div class="fld-warn" id="u-nip-warn"></div></div>
+        </div>
+        <div class="fld" style="margin-top:12px"><label for="u-w-adres">Adres warsztatu</label>
+          <input id="u-w-adres" maxlength="300" placeholder="ulica, kod, miejscowość"></div>
+      </section>
+
+      <section class="ust-sek">
+        <h4>Stawki</h4>
+        <div class="grid g3">
+          <div class="fld"><label for="u-bl">Blacharska (zł/rbg netto)</label><input type="number" min="0" step="0.01" id="u-bl"></div>
+          <div class="fld"><label for="u-mech">Mechaniczna (zł/rbg netto)</label><input type="number" min="0" step="0.01" id="u-mech"></div>
+          <div class="fld"><label for="u-lak">Lakiernicza (zł/rbg netto)</label><input type="number" min="0" step="0.01" id="u-lak"></div>
+          <div class="fld"><label for="u-matlak">Materiał lak. (%)</label><input type="number" min="0" max="100" step="1" id="u-matlak"></div>
+          <div class="fld"><label for="u-normalia">Normalia (% z części)</label><input type="number" min="0" max="100" step="0.1" id="u-normalia"></div>
+          <div class="fld"><label for="u-vat">VAT (%)</label><input type="number" min="0" max="100" step="1" id="u-vat"></div>
+          <div class="fld"><label for="u-podstawa">Kwota końcowa od</label>
+            <select id="u-podstawa"><option value="brutto">brutto</option><option value="netto">netto</option></select></div>
+        </div>
+        <p class="hint">Materiał lakierniczy liczony jako % robocizny lakierniczej. Rabat, potrącenie i opust ustawiasz w każdym kosztorysie osobno.</p>
+      </section>
+
+      <section class="ust-sek">
+        <h4>Numeracja</h4>
+        <label class="chk"><input type="checkbox" id="u-num-auto"> numeruj automatycznie każdy nowy kosztorys</label>
+        <div class="grid g3" style="margin-top:6px">
+          <div class="fld"><label for="u-num-wzor">Wzór numeru</label><input id="u-num-wzor" maxlength="60" placeholder="K/{n}/{rrrr}" oninput="ustNumPodglad()"></div>
+          <div class="fld"><label for="u-num-n">Następny numer</label><input type="number" min="1" step="1" id="u-num-n" oninput="ustNumPodglad()"></div>
+          <div class="fld"><label>Podgląd</label><div class="hint num-podglad" id="u-num-podglad"></div></div>
+        </div>
+        <p class="hint">{n} — kolejny numer, {rrrr} — rok, {rr} — rok dwucyfrowo. Licznik zaczyna od 1 w każdym nowym roku.</p>
+      </section>
+
+      <section class="ust-sek">
+        <h4>Domyślne uwagi</h4>
+        <div class="fld"><label for="u-uwagi">Uwagi wpisywane do nowego kosztorysu</label>
+          <textarea id="u-uwagi" maxlength="5000" placeholder="np. stała formułka o zastrzeżeniach kalkulacji"></textarea></div>
+      </section>
+
+      <section class="ust-sek">
+        <h4>Plik</h4>
+        <div class="ust-bar">
+          <button type="button" class="tbtn" onclick="ustEksport()">Eksportuj do JSON</button>
+          <button type="button" class="tbtn" onclick="ustImportPick()">Importuj z JSON</button>
+          <button type="button" class="tbtn" onclick="ustFabryczne()">Przywróć wartości fabryczne</button>
+        </div>
+        <p class="hint">Import i wartości fabryczne tylko wypełniają formularz — zapisuje dopiero „Zapisz”.</p>
+      </section>
+    </div>
+    <div class="ust-foot">
+      <button type="button" class="tbtn" onclick="closeOverlay('ov-ustawienia')">Anuluj</button>
+      <button type="button" class="tbtn primary" onclick="ustZapisz()">Zapisz</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="ust-file" accept="application/json,.json" style="display:none" onchange="ustImportFile(event)">
+
 <input type="file" id="json-file" accept="application/json,.json" style="display:none" onchange="importJsonFile(event)">
 
 <!-- Dokument do druku — budowany z K przez buildPrintDoc(), pusty na ekranie -->
@@ -816,20 +893,27 @@ let _otpEmail = '', _connected = false, catalogParts = [];
 
 /* ================= Stan ================= */
 const LS_KEY = 'kosztorys_v1';
+// klucze ustawień muszą stać przed `let K = blankState()` — blankState() czyta je już przy starcie (TDZ)
+const UST_KEY = 'kosztorys_ustawienia';
+const WARSZTAT_KEY = 'kosztorys_warsztat';
 let K = blankState();
 let idc = 1;
 const uid = () => idc++;
 
+/* Nowy kosztorys bierze wstępne dane z Ustawień (kosztorys_ustawienia + kosztorys_warsztat);
+   wartości z factoryUst() to zapas, gdy ustawień brak. Stare zapisy dopełniają brakujące stawki
+   także z Ustawień (loadPersist/importJsonFile mergują z blankState()) — decyzja z 12.2026. */
 function blankState(){
+  const u=loadUst(), w=u.sporzTyp==='Warsztat' ? loadWarsztat() : null;
   return {
-    meta:{ nr:'', data:new Date().toISOString().slice(0,10), sporz:'', sporzTyp:'Rzeczoznawca',
+    meta:{ nr:'', data:new Date().toISOString().slice(0,10), sporz:u.sporz, sporzTyp:u.sporzTyp,
       zlec:'', ubez:'', szkoda:'', polisa:'' },
     // vinKrotki = użytkownik potwierdził, że numer jest krótszy niż 17 znaków (maszyna, nie pojazd drogowy)
     obiekt:{ typ:'Naczepa', marka:'', model:'', vin:'', vinKrotki:false, rej:'', rok:'', przebieg:'', data1:'' },
-    warsztat:{ nazwa:'', adres:'', nip:'' },
-    stawki:{ bl:120, mech:120, lak:130, matlak:40, normalia:2, rabat:0, amort:0, opust:0, vat:23, ubytek:0, udzial:0 },
+    warsztat:{ nazwa:(w&&w.nazwa)||'', adres:(w&&w.adres)||'', nip:nipDigits(w&&w.nip) },
+    stawki:{ ...u.stawki, rabat:0, amort:0, opust:0, ubytek:0, udzial:0 },
     czesci:[], robocizna:[], lakier:[], matdod:[],
-    uwagi:'', podpis1:'', podpis2:'', podstawa:'brutto',
+    uwagi:u.uwagi, podpis1:u.podpis||u.sporz, podpis2:'', podstawa:u.podstawa,
     // sid = identyfikator dokumentu; wchodzi w ref wierszy lakierowania wysyłanych do LakierSystem
     sid:Date.now().toString(36)+Math.random().toString(36).slice(2,5)
   };
@@ -894,14 +978,15 @@ function nipInput(el){
   if(el.value!==d){ el.value=d; el.setSelectionRange(przed,przed); }
   nipWarn(false); touch();
 }
-function nipCheck(){
-  const el=$('w-nip'); if(!el) return;
+// domyślnie pole warsztatu w kosztorysie; okno Ustawień podaje własne pole i ostrzeżenie
+function nipCheck(inId='w-nip',warnId='nip-warn'){
+  const el=$(inId); if(!el) return;
   const d=nipDigits(el.value);
   el.value=nipFmt(d);
-  nipWarn(d.length>0 && !nipValid(d), d.length);
+  nipWarn(d.length>0 && !nipValid(d), d.length, warnId);
 }
-function nipWarn(on,len){
-  const w=$('nip-warn'); if(!w) return;
+function nipWarn(on,len,warnId='nip-warn'){
+  const w=$(warnId); if(!w) return;
   w.className='fld-warn no-print'+(on?' on':'');
   w.innerHTML = on
     ? `<span>${len===10 ? 'Suma kontrolna NIP się nie zgadza — sprawdź numer.' : `NIP ma 10 cyfr, wpisano ${len}.`}</span>`
@@ -909,33 +994,27 @@ function nipWarn(on,len){
 }
 
 /* ================= Warsztat =================
-   Dane warsztatu żyją w kosztorysie (K.warsztat), ale można je zapamiętać na urządzeniu
-   pod osobnym kluczem — wtedy wskakują same do każdego nowego kosztorysu. */
-const WARSZTAT_KEY='kosztorys_warsztat';
+   Dane warsztatu żyją w kosztorysie (K.warsztat); zapamiętany warsztat (kosztorys_warsztat)
+   ustawia się w oknie Ustawienia i wskakuje do nowego kosztorysu o rodzaju „Warsztat”. */
 function onSporzTyp(fromUser){
   const warsztat=$('m-sporz-typ').value==='Warsztat';
   $('warsztat-box').classList.toggle('on',warsztat);
   if(warsztat && fromUser && !$('w-nazwa').value && !$('w-adres').value && !$('w-nip').value){
     const zap=loadWarsztat();
     if(zap){ $('w-nazwa').value=zap.nazwa||''; $('w-adres').value=zap.adres||'';
-      $('w-nip').value=nipFmt(zap.nip||''); nipCheck(); toast('Wczytano zapamiętany warsztat'); }
+      $('w-nip').value=nipFmt(zap.nip||''); nipCheck(); toast('Wczytano warsztat z Ustawień'); }
   }
   if(fromUser) touch();
 }
 function loadWarsztat(){ try{ return JSON.parse(localStorage.getItem(WARSZTAT_KEY)||'null'); }catch(e){ return null; } }
-function saveWarsztat(){
-  readMetaFromDom();
-  if(!K.warsztat.nazwa && !K.warsztat.adres && !K.warsztat.nip){ toast('Najpierw wpisz nazwę, adres lub NIP','error'); return; }
-  try{ localStorage.setItem(WARSZTAT_KEY,JSON.stringify(K.warsztat)); toast('Warsztat zapamiętany','ok'); }
-  catch(e){ toast('Nie udało się zapisać','error'); }
-}
-function forgetWarsztat(){ localStorage.removeItem(WARSZTAT_KEY); toast('Zapamiętany warsztat usunięty'); }
 
 /* ================= Automatyczna numeracja =================
    Ustawienia i licznik pod osobnym kluczem (jak warsztat) — przeżywają „Nowy kosztorys".
-   Numer nadaje resetAll() (gdy auto włączone) albo przycisk „Nadaj numer teraz"; ręczna poprawka
-   pola Nr nie rusza licznika. Licznik wraca do 1 z nowym rokiem (rok z daty systemowej).
-   Licznik jest per przeglądarka — na dwóch urządzeniach numery mogą się powtórzyć. */
+   Konfiguracja (auto, wzór, licznik) siedzi w oknie Ustawienia; na ekranie został tylko
+   przycisk „Nadaj numer teraz". Numer nadaje resetAll() (gdy auto włączone), zapis Ustawień
+   przy pustym polu Nr albo przycisk; ręczna poprawka pola Nr nie rusza licznika. Licznik wraca
+   do 1 z nowym rokiem (rok z daty systemowej). Licznik jest per przeglądarka — na dwóch
+   urządzeniach numery mogą się powtórzyć. */
 const NUM_KEY='kosztorys_numeracja';
 function loadNum(){
   const rok=new Date().getFullYear();
@@ -949,26 +1028,175 @@ function numFormat(c){
   const rok=String(c.rok), wzor=String(c.wzor||'').trim()||'{n}';
   return wzor.replace(/\{n\}/g,String(c.n)).replace(/\{rrrr\}/g,rok).replace(/\{rr\}/g,rok.slice(2));
 }
-function writeNumUi(){
-  const c=loadNum();
-  $('num-auto').checked=!!c.auto; $('num-wzor').value=c.wzor; $('num-n').value=c.n;
-  $('num-podglad').textContent='Następny: '+numFormat(c);
-  $('numer-box').classList.toggle('on',!!c.auto);
-}
-function onNumAuto(){
-  const c=loadNum(); c.auto=$('num-auto').checked; saveNum(c); writeNumUi();
-  if(c.auto && !$('m-nr').value.trim()) nadajNumer(false);
-}
-function onNumCfg(){
-  const c=loadNum(); c.wzor=$('num-wzor').value; c.n=Math.max(1,Math.floor(num($('num-n').value))||1);
-  saveNum(c); $('num-podglad').textContent='Następny: '+numFormat(c);
-}
 function nadajNumer(zPrzycisku){
   const c=loadNum(); if(!zPrzycisku && !c.auto) return;
   const nowy=numFormat(c), stary=$('m-nr').value.trim();
   if(zPrzycisku && stary && stary!==nowy && !confirm(`Zastąpić numer „${stary}" numerem „${nowy}"?`)) return;
-  $('m-nr').value=nowy; c.n++; saveNum(c); writeNumUi(); touch();
+  $('m-nr').value=nowy; c.n++; saveNum(c); touch();
   if(zPrzycisku) toast('Nadano numer '+nowy,'ok');
+}
+
+/* ================= Ustawienia (wstępne dane powtarzalne) =================
+   Trzy klucze localStorage, wszystkie poza K: kosztorys_ustawienia (sporządzający, podpis, stawki,
+   podstawa, uwagi), kosztorys_warsztat, kosztorys_numeracja. Okno #ov-ustawienia czyta je i zapisuje
+   dopiero przyciskiem „Zapisz” — pola okna nie mają handlerów zmieniających K ani wołających recalc().
+   Zapis wypełnia PUSTE pola bieżącego kosztorysu; stawki i podstawę zmienia w nim tylko po confirm,
+   bo zmieniają sumy gotowego dokumentu. */
+const UST_STAWKI=['bl','mech','lak','matlak','normalia','vat'];
+const UST_PROC=['matlak','normalia','vat'];   // procenty: 0…100
+const UST_NAZWY={ bl:'stawka blacharska', mech:'stawka mechaniczna', lak:'stawka lakiernicza', matlak:'wskaźnik materiału lak.',
+  normalia:'normalia', vat:'VAT', sporz:'sporządzający', sporzTyp:'rodzaj', podpis:'podpis', uwagi:'uwagi', podstawa:'podstawa',
+  wzor:'wzór numeru', n:'następny numer' };
+function factoryUst(){
+  return { sporz:'', sporzTyp:'Rzeczoznawca', podpis:'', podstawa:'brutto', uwagi:'',
+    stawki:{ bl:120, mech:120, lak:130, matlak:40, normalia:2, vat:23 } };
+}
+// Walidacja pole po polu: błędne pole trafia do `bad`, a w wyniku zostaje wartość z `base`.
+function cleanUst(o,bad=[],base=factoryUst()){
+  const u=JSON.parse(JSON.stringify(base));
+  if(!o||typeof o!=='object') return u;
+  const str=(k,max)=>{ if(o[k]==null) return; if(typeof o[k]==='string'&&o[k].length<=max) u[k]=o[k]; else bad.push(k); };
+  str('sporz',200); str('podpis',200); str('uwagi',5000);
+  if(o.sporzTyp!=null){ if(['Rzeczoznawca','Warsztat'].includes(o.sporzTyp)) u.sporzTyp=o.sporzTyp; else bad.push('sporzTyp'); }
+  if(o.podstawa!=null){ if(['brutto','netto'].includes(o.podstawa)) u.podstawa=o.podstawa; else bad.push('podstawa'); }
+  const s=(o.stawki&&typeof o.stawki==='object')?o.stawki:{};
+  UST_STAWKI.forEach(k=>{
+    if(s[k]==null) return;
+    const t=String(s[k]).trim().replace(',','.'), v=Number(t);
+    if(t!==''&&Number.isFinite(v)&&v>=0&&(!UST_PROC.includes(k)||v<=100)) u.stawki[k]=v; else bad.push(k);
+  });
+  return u;
+}
+function loadUst(){ try{ return cleanUst(JSON.parse(localStorage.getItem(UST_KEY)||'null')); }catch(e){ return factoryUst(); } }
+function ustBadMsg(bad){ return bad.map(k=>UST_NAZWY[k]||k).join(', '); }
+
+function ustFillUst(u){
+  $('u-sporz').value=u.sporz; $('u-sporz-typ').value=u.sporzTyp; $('u-podpis').value=u.podpis;
+  UST_STAWKI.forEach(k=>{ $('u-'+k).value=u.stawki[k]; });
+  $('u-podstawa').value=u.podstawa; $('u-uwagi').value=u.uwagi;
+}
+function ustFillWarsztat(w){
+  $('u-w-nazwa').value=(w&&w.nazwa)||''; $('u-w-adres').value=(w&&w.adres)||'';
+  $('u-w-nip').value=nipFmt((w&&w.nip)||''); nipCheck('u-w-nip','u-nip-warn');
+}
+function ustFillNum(c){
+  $('u-num-auto').checked=!!c.auto; $('u-num-wzor').value=c.wzor; $('u-num-n').value=c.n; ustNumPodglad();
+}
+// formularz → obiekty; błędne pola lądują w `bad` (nazwy kluczy)
+function ustReadForm(bad){
+  const u=cleanUst({ sporz:$('u-sporz').value, sporzTyp:$('u-sporz-typ').value, podpis:$('u-podpis').value,
+    podstawa:$('u-podstawa').value, uwagi:$('u-uwagi').value,
+    stawki:Object.fromEntries(UST_STAWKI.map(k=>[k,$('u-'+k).value])) }, bad);
+  const w={ nazwa:$('u-w-nazwa').value.trim(), adres:$('u-w-adres').value.trim(), nip:nipDigits($('u-w-nip').value) };
+  const nRaw=Number(String($('u-num-n').value).trim());
+  if(!Number.isFinite(nRaw)||nRaw<1) bad.push('n');
+  const c={ auto:$('u-num-auto').checked, wzor:$('u-num-wzor').value.trim()||'K/{n}/{rrrr}', n:Math.max(1,Math.floor(nRaw)||1) };
+  return { u, w, c };
+}
+function ustNumPodglad(){
+  const n=Math.max(1,Math.floor(Number($('u-num-n').value))||1);
+  $('u-num-podglad').textContent='Następny: '+numFormat({ wzor:$('u-num-wzor').value, n, rok:new Date().getFullYear() });
+}
+function ustNipInput(el){ const d=nipDigits(el.value); if(el.value!==d) el.value=d; nipWarn(false,0,'u-nip-warn'); }
+
+function openUst(){
+  readMetaFromDom(); readStawkiFromDom();   // świeże wpisy z ekranu, zanim cokolwiek porównamy
+  ustFillUst(loadUst()); ustFillWarsztat(loadWarsztat()); ustFillNum(loadNum());
+  $('ov-ustawienia').classList.add('on'); setTimeout(()=>$('u-sporz').focus(),50);
+}
+// „Weź z bieżącego kosztorysu” — tylko wypełnia formularz, zapis dopiero przyciskiem „Zapisz”
+function ustZBiezacego(){
+  readMetaFromDom(); readStawkiFromDom();
+  ustFillUst({ sporz:K.meta.sporz||'', sporzTyp:K.meta.sporzTyp||'Rzeczoznawca', podpis:K.podpis1||'',
+    podstawa:K.podstawa||'brutto', uwagi:K.uwagi||'',
+    stawki:Object.fromEntries(UST_STAWKI.map(k=>[k,K.stawki[k]])) });
+  // rzeczoznawca ma puste pola warsztatu — nie kasujemy nimi zapamiętanego warsztatu w formularzu
+  const w=K.warsztat||{};
+  if(K.meta.sporzTyp==='Warsztat' || w.nazwa || w.adres || w.nip) ustFillWarsztat(w);
+  toast('Formularz wypełniony z bieżącego kosztorysu — kliknij Zapisz');
+}
+// wartości fabryczne tylko w formularzu i tylko dla danych sporządzającego/stawek/uwag;
+// warsztat i numeracja zostają (wyzerowany licznik dałby powtórzone numery)
+function ustFabryczne(){
+  if(!confirm('Wpisać do formularza wartości fabryczne (sporządzający, podpis, stawki, podstawa, uwagi)?\nWarsztat i numeracja zostaną bez zmian. Nic nie zapisze się przed kliknięciem „Zapisz”.')) return;
+  ustFillUst(factoryUst());
+}
+function ustZapisz(){
+  const bad=[], { u, w, c }=ustReadForm(bad);
+  if(bad.length){ toast('Popraw pola: '+ustBadMsg(bad),'error',4000); return; }
+  try{
+    localStorage.setItem(UST_KEY,JSON.stringify(u));
+    if(w.nazwa||w.adres||w.nip) localStorage.setItem(WARSZTAT_KEY,JSON.stringify(w)); else localStorage.removeItem(WARSZTAT_KEY);
+  }catch(e){ toast('Nie udało się zapisać ustawień','error'); return; }
+  saveNum({ ...loadNum(), auto:c.auto, wzor:c.wzor, n:c.n });   // rok z loadNum — nie z chwili otwarcia okna
+
+  // bieżący kosztorys: tylko puste pola
+  readMetaFromDom(); readStawkiFromDom();
+  if(!(K.meta.sporz||'').trim()){ K.meta.sporz=u.sporz; K.meta.sporzTyp=u.sporzTyp; }
+  if(!(K.podpis1||'').trim()) K.podpis1=u.podpis||u.sporz;
+  if(!(K.uwagi||'').trim()) K.uwagi=u.uwagi;
+  const kw=K.warsztat||{};
+  if(K.meta.sporzTyp==='Warsztat' && !kw.nazwa && !kw.adres && !kw.nip) K.warsztat={ ...w };
+  const inne=UST_STAWKI.some(k=>K.stawki[k]!==u.stawki[k]) || K.podstawa!==u.podstawa;
+  let zmStawki=false;
+  if(inne && confirm('Zastosować nowe stawki i podstawę kwoty końcowej także do bieżącego kosztorysu?\nZmienią się jego sumy. „Anuluj” = stawki tylko dla nowych kosztorysów.')){
+    UST_STAWKI.forEach(k=>{ K.stawki[k]=u.stawki[k]; }); K.podstawa=u.podstawa; zmStawki=true;
+  }
+  writeDomFromState(); recalc(); persist();   // onclick przycisku, nie oninput — recalc() wolno
+  if(c.auto && !$('m-nr').value.trim()) nadajNumer(false);
+  closeOverlay('ov-ustawienia');
+  toast(zmStawki?'Zapisano ustawienia — bieżący kosztorys przeliczony':'Zapisano ustawienia','ok');
+}
+
+function ustEksport(){
+  const bad=[], { u, w, c }=ustReadForm(bad);
+  if(bad.length){ toast('Popraw pola: '+ustBadMsg(bad),'error',4000); return; }
+  const dane={ v:1, src:'kosztorys-ustawienia', ustawienia:u, warsztat:w,
+    numeracja:{ ...c, rok:new Date().getFullYear() } };
+  const blob=new Blob([JSON.stringify(dane,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`kosztorys-ustawienia-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Wyeksportowano ustawienia z formularza','ok');
+}
+function ustImportPick(){ $('ust-file').click(); }
+// import wypełnia formularz (bez zapisu); błędne pole zostaje z wartością obecną w formularzu
+function ustImportDane(o){
+  if(!o||o.v!==1||o.src!=='kosztorys-ustawienia') return { err:'To nie jest plik ustawień kosztorysu' };
+  const bad=[], teraz=ustReadForm([]);
+  const u=cleanUst(o.ustawienia,bad,teraz.u);
+  let w=teraz.w;
+  if(o.warsztat!=null){
+    const x=o.warsztat;
+    if(typeof x==='object' && ['nazwa','adres'].every(k=>x[k]==null||(typeof x[k]==='string'&&x[k].length<=300)))
+      w={ nazwa:x.nazwa||'', adres:x.adres||'', nip:nipDigits(x.nip) };
+    else bad.push('warsztat');
+  }
+  let c=teraz.c;
+  if(o.numeracja!=null){
+    const x=o.numeracja||{}, rok=new Date().getFullYear();
+    c={ ...c };
+    if(typeof x.auto==='boolean') c.auto=x.auto;
+    if(typeof x.wzor==='string' && x.wzor.trim() && x.wzor.length<=60) c.wzor=x.wzor.trim(); else if(x.wzor!=null) bad.push('wzor');
+    const n=Number(x.n);
+    if(Number.isFinite(n)&&n>=1) c.n=Math.floor(n); else if(x.n!=null) bad.push('n');
+    if(x.rok!==rok) c.n=1;   // licznik z innego roku nie ma sensu — jak loadNum()
+  }
+  return { u, w, c, bad };
+}
+function ustImportFile(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let o; try{ o=JSON.parse(rd.result); }catch(e){ toast('Błędny plik JSON','error'); return; }
+    const r=ustImportDane(o);
+    if(r.err){ toast(r.err,'error'); return; }
+    ustFillUst(r.u); ustFillWarsztat(r.w); ustFillNum(r.c);
+    toast(r.bad.length ? 'Wczytano do formularza, pominięto: '+ustBadMsg(r.bad)+' — sprawdź i kliknij Zapisz'
+                       : 'Wczytano do formularza — sprawdź i kliknij Zapisz', r.bad.length?'error':'ok', 4500);
+  };
+  rd.readAsText(f); ev.target.value='';
 }
 
 /* ================= Stawki: zwróć stawkę rbg wg kategorii ================= */
@@ -1257,6 +1485,8 @@ function importJsonFile(ev){
   rd.onload=()=>{
     try{
       const o=JSON.parse(rd.result);
+      // plik ustawień wczytany jako kosztorys wyczyściłby cały dokument
+      if(o && o.src==='kosztorys-ustawienia'){ toast('To plik ustawień — wczytaj go w oknie Ustawienia','error',4000); return; }
       K=Object.assign(blankState(),o);
       K.stawki=Object.assign(blankState().stawki,o.stawki||{});
       migrujRabaty(K);
@@ -1881,7 +2111,7 @@ async function init(){
   applyTheme(localStorage.getItem(THEME_KEY)||'light');   // domyślnie jasny — jak katalog
   loadPersist();
   applyKolumny(); initColResize();
-  writeDomFromState(); writeNumUi();
+  writeDomFromState();
   recalc();
   window.name='kosztorys';   // odpowiedź z LakierSystem (window.open(…,'kosztorys')) wraca do tej karty
   importLakierFromHash();

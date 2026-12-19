@@ -169,3 +169,31 @@ Zaimplementowano w `kosztorys/index.html` wszystkie 8 faz. Zweryfikowano:
 - składnia JS poprawna,
 - `recalc()` daje poprawne wyniki na ręcznie policzonym przykładzie (12 wartości, co do grosza).
 Do sprawdzenia wzrokowego w przeglądarce: render tabel, picker, układ druku, login OTP, round-trip JSON.
+
+## Ustawienia — wstępne dane powtarzalne (plan 19.12.2026)
+
+Ustalone z użytkownikiem w sesji „grill”. Cel: dane powtarzające się w każdym kosztorysie
+(sporządzający, stawki, warsztat, numeracja) ustawiane raz, w jednym oknie.
+
+1. **Przechowywanie:** localStorage, klucz `kosztorys_ustawienia` (poza `K`), plus eksport/import JSON.
+   Klucze `kosztorys_warsztat` i `kosztorys_numeracja` zostają bez zmian (bez migracji) — okno je czyta i zapisuje.
+2. **Pola:** sporządzający + rodzaj, podpis sporządzającego, stawki bl/mech/lak/matlak/normalia/VAT,
+   podstawa kwoty końcowej (netto/brutto), domyślne uwagi, warsztat (nazwa/adres/NIP), numeracja
+   (auto, wzór, licznik). Poza Ustawieniami (per szkoda): rabat, potrącenie, opust, ubytek, udział własny,
+   zleceniodawca, ubezpieczyciel, nr szkody, nr polisy.
+3. **Przycisk** „Ustawienia” w `.akcje` nagłówka; modal `#ov-ustawienia`, jedna kolumna, sekcje,
+   „Anuluj”/„Zapisz” — nic nie zapisuje się przed „Zapisz”.
+4. **Z głównego widoku znikają:** „Zapamiętaj/Zapomnij” w bloku warsztatu i konfiguracja numeracji pod Nr.
+   Zostaje przycisk „Nadaj numer teraz”.
+5. **Działanie:**
+   - `blankState()` czyta ustawienia (wartości w kodzie = zapas, gdy brak ustawień) → nowy kosztorys i pierwsze uruchomienie.
+   - „Zapisz” wypełnia **puste** pola bieżącego kosztorysu (sporządzający, podpis, uwagi, warsztat);
+     wypełnionych nie rusza. Stawki/podstawa w bieżącym kosztorysie tylko po `confirm` (zmieniają sumy).
+   - Wczytany JSON / zapis w localStorage zachowuje swoje wartości; brakujące stawki dopełnia `blankState()` (jak przy normaliach).
+6. **„Weź z bieżącego kosztorysu”** — wypełnia formularz okna danymi z `K`, bez zapisu.
+7. **Eksport/import:** `{v:1, src:'kosztorys-ustawienia', ustawienia, warsztat, numeracja}`, plik
+   `kosztorys-ustawienia-RRRR-MM-DD.json`. Import wypełnia formularz (bez zapisu), waliduje pole po polu
+   (błędne pomija z toastem), licznik z innego roku → 1. Plik kosztorysu zamiast ustawień → komunikat, bez zmian.
+8. **Drobne:** pusty podpis = imię i nazwisko; warsztat trafia do nowego kosztorysu tylko przy rodzaju „Warsztat”
+   (przełączenie na „Warsztat” nadal wczytuje zapamiętany); „Przywróć wartości fabryczne” (z `confirm`) czyści tylko `kosztorys_ustawienia`.
+9. **Test:** `check-math.js` — zapisane stawki zmieniają sumy nowego kosztorysu; brak klucza = dzisiejsze wartości.
